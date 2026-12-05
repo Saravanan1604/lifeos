@@ -17108,3 +17108,25 @@ html.is-app body:not(#_cx):not(#_cy) .si .af-hero small, html.is-app body:not(#_
 /* ================= build 749 — Scan button inside the + add screen ================= */
 html.is-app body:not(#_cx):not(#_cy) .px-scan { display: inline-flex !important; align-items: center; gap: 5px; width: auto !important; height: 36px !important; min-height: 0 !important; padding: 0 12px !important; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cx-pri) 40%, transparent); background: color-mix(in srgb, var(--cx-pri) 12%, transparent); font-size: 13px; font-weight: 800; color: var(--cx-pri-tx, var(--cx-pri)) !important; flex-shrink: 0; }
 html.is-app body:not(#_cx):not(#_cy) .px-scan svg { width: 16px; height: 16px; color: currentColor !important; }
+
+/* ===== build 750: Daily limits card (limits.js) ===== */
+html.is-app body:not(#_cx):not(#_cy) .hx-card.lm { padding: 12px 16px; }
+html.is-app body:not(#_cx):not(#_cy) .lm-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--cx-mute); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+html.is-app body:not(#_cx):not(#_cy) .lm-ed { background: none; border: 0; color: var(--cx-pri-tx, var(--cx-pri)); font-weight: 700; font-size: 13px; padding: 8px 4px; min-height: 36px; }
+html.is-app body:not(#_cx):not(#_cy) .lm-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+html.is-app body:not(#_cx):not(#_cy) .lm-row + .lm-row { border-top: 1px solid var(--cx-line); }
+html.is-app body:not(#_cx):not(#_cy) .lm-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--cx-chip); color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .lm-ic.ok { background: var(--cx-inc-bg); color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .lm-ic.bad { background: var(--cx-exp-bg); color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .lm-ic svg { width: 18px; height: 18px; }
+html.is-app body:not(#_cx):not(#_cy) .lm-tx { flex: 1; min-width: 0; }
+html.is-app body:not(#_cx):not(#_cy) .lm-tx b { display: block; font-size: 14px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .lm-tx small { font-size: 12px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .lm-bar { height: 8px; border-radius: 99px; background: var(--cx-chip); margin-top: 6px; overflow: hidden; }
+html.is-app body:not(#_cx):not(#_cy) .lm-bar i { display: block; height: 100%; border-radius: 99px; }
+html.is-app .lm-form { display: flex; flex-direction: column; gap: 8px; }
+html.is-app .lm-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+html.is-app .lm-form input[type=number] { min-height: 44px; border-radius: 12px; padding: 0 12px; font-size: 16px; }
+html.is-app .lm-form small { color: var(--cx-mute); font-size: 12px; margin-top: -2px; }
+html.is-app .lm-form .lm-chk { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+html.is-app .lm-form .btn { min-height: 44px; margin-top: 6px; }
