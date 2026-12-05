@@ -97,6 +97,9 @@ function renderSettingsApp() {
     `<label class="st-row"><span class="st-ic t-acc"><i data-lucide="languages"></i></span><span class="st-tx"><b>Language</b><small>Also used for voice commands</small></span>
       <select class="st-sel" onchange="setLanguage(this.value)">${Object.keys(langs).map(c => `<option value="${c}" ${lang === c ? 'selected' : ''}>${langs[c].flag} ${langs[c].label}</option>`).join('')}</select></label>`,
     _stRow({ ic: 'bell-ring', tone: 'warn', t: 'Smart alerts', s: 'Budget, bills, unusual spends', on: "navigate('smart')" }),
+    (() => { const L = typeof limitsCfg === 'function' ? limitsCfg() : null; if (!L) return '';
+      const on = [L.cap ? fmt(L.cap) + '/day' : '', L.groc ? 'groceries ' + fmt(L.groc) + '/week' : '', L.eat ? 'no eating out' : ''].filter(Boolean).join(' · ');
+      return _stRow({ ic: 'gauge', tone: 'inc', t: 'Daily limits', s: on || 'Daily cap, weekly groceries, no eating out', on: 'openLimits()' }); })(),
     (() => { const n = typeof Money !== 'undefined' ? Money.mismatches().reduce((a, g) => a + g.ids.length, 0) : 0;
       return _stRow({ ic: 'shield-check', tone: n ? 'exp' : 'inc', t: 'Check my entries', s: n ? `${n} entries have the wrong type — tap to fix` : 'Finds income saved as expense and the reverse', right: n ? `<span class="st-pill">${n}</span>` : null, on: 'openDataCheck()' }); })(),
   ]);

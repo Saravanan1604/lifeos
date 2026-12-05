@@ -1,5 +1,5 @@
-// atworth Service Worker - v689.0
-const CACHE = 'lifeos-v749';
+// atworth Service Worker - v750.0
+const CACHE = 'lifeos-v750';
 
 // Allow the page to tell a waiting SW to activate immediately
 self.addEventListener('message', e => {
@@ -46,6 +46,7 @@ const ASSETS = [
   '/js/automation.js',
   '/js/guide.js',
   '/js/motion.js',
+  '/js/limits.js',
   '/js/settings2.js',
   '/js/pages2.js',
   '/js/assets2.js',
