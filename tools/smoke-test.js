@@ -23,7 +23,8 @@ const IGNORE = /onrender|googlesyndication|accounts\.google|gsi|Failed to fetch|
 (async () => {
   const browser = await chromium.launch();
   const problems = [];
-  for (const [mode, dev, theme, kind] of MODES) {
+  // MODE=Day (or Night / desktop / classic) checks one way only, so the four can run side by side
+  for (const [mode, dev, theme, kind] of MODES.filter(m => m[0].includes(process.env.MODE || ''))) {
     const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     let current = 'start';

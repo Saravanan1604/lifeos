@@ -444,7 +444,7 @@ function _cpBuildBudgetProgressList() {
   var budgets = STATE.budgets || [];
   var txns = STATE.transactions || [];
   var filteredTxns = txns.filter(function(t) {
-    return t.type === 'expense' && (t.date || '').startsWith(new Date().toISOString().slice(0, 7));
+    return t.type === 'expense' && (t.date || '').startsWith(_ymdLocal(new Date()).slice(0, 7));
   });
   var rows = budgets.slice(0, 4).map(function(b) {
     var limit = b.amount || b.limit || 0;

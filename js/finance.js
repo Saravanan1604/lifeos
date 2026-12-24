@@ -2429,7 +2429,7 @@ function padSave() {
       if (existingRule) {
         Object.assign(existingRule, { type: _pad.type, amount, category: _pad.category, icon, description: _pad.notes, source: _pad.source || '', subcategory: _pad.subcategory || '', frequency: _pad.repeat });
       } else {
-        const rule = { id: genId(), type: _pad.type, amount, category: _pad.category, icon, description: _pad.notes, source: _pad.source || '', subcategory: _pad.subcategory || '', frequency: _pad.repeat, nextDate: _advanceDate(_pad.date, _pad.repeat), sourceTxId: tx && tx.id, createdAt: new Date().toISOString() };
+        const rule = { id: genId(), type: _pad.type, amount, category: _pad.category, icon, description: _pad.notes, source: _pad.source || '', subcategory: _pad.subcategory || '', frequency: _pad.repeat, nextDate: _advanceDate(_pad.date, _pad.repeat), day: +_pad.date.slice(8, 10), sourceTxId: tx && tx.id, createdAt: new Date().toISOString() };
         STATE.recurring.push(rule);
         if (tx) tx.recurringId = rule.id;
       }
@@ -2450,7 +2450,7 @@ function padSave() {
       const rule = {
         id: genId(), type: _pad.type, amount, category: _pad.category, icon,
         description: _pad.notes, source: _pad.source || '', subcategory: _pad.subcategory || '',
-        frequency: _pad.repeat, nextDate: _advanceDate(newTx.date, _pad.repeat), sourceTxId: newTx.id, createdAt: new Date().toISOString()
+        frequency: _pad.repeat, nextDate: _advanceDate(newTx.date, _pad.repeat), day: +newTx.date.slice(8, 10), sourceTxId: newTx.id, createdAt: new Date().toISOString()
       };
       STATE.recurring.push(rule);
       newTx.recurringId = rule.id;
@@ -3467,9 +3467,9 @@ function _finWeekToMonday(val) {
 }
 function _finDefaultPickerValue(p) {
   const now = new Date();
-  if (p === 'day')   return now.toISOString().slice(0, 10);
+  if (p === 'day')   return _ymdLocal(now);
   if (p === 'week')  return _finIsoWeekStr(now);
-  if (p === 'month') return now.toISOString().slice(0, 7);
+  if (p === 'month') return _ymdLocal(now).slice(0, 7);
   if (p === 'year')  return String(now.getFullYear());
   return '';
 }
@@ -3926,7 +3926,7 @@ function _commitTx(tx) {
       id: genId(), type: tx.type, amount: tx.amount, category: tx.category,
       icon: tx.icon, description: tx.description, source: tx.source || '',
       subcategory: tx.subcategory || '', frequency,
-      nextDate: _advanceDate(newTx.date, frequency), createdAt: new Date().toISOString()
+      nextDate: _advanceDate(newTx.date, frequency), day: +newTx.date.slice(8, 10), sourceTxId: newTx.id, createdAt: new Date().toISOString()
     });
   }
   saveState();
@@ -7588,8 +7588,8 @@ function openUpdateCCModal(cardId) {
   const card = (STATE.creditCards||[]).find(c => c.id === cardId);
   if (!card) return;
   const todayStr = today();
-  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
-  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return d.toISOString().slice(0,10); })();
+  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return _ymdLocal(d); })();
+  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return _ymdLocal(d); })();
   openModal(`💳 Update ${card.bankName} Card`, `
     <div style="padding:10px 14px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);margin-bottom:14px;font-size:12px;color:var(--text2)">
       Current outstanding: <strong style="color:#ef4444">${fmt(card.outstanding||0)}</strong> &nbsp;·&nbsp; Limit: <strong>${fmt(card.limit||0)}</strong>
@@ -7933,7 +7933,7 @@ function _parseCsvDate(raw) {
   if (m) { const mo = MONTHS[m[1].toLowerCase()]; if (mo) return `${m[3]}-${mo}-${m[2].padStart(2,'0')}`; }
   // Try native parse as fallback
   const d = new Date(raw);
-  if (!isNaN(d)) return d.toISOString().slice(0, 10);
+  if (!isNaN(d)) return _ymdLocal(d);
   return today();
 }
 

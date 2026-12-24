@@ -22,3 +22,5 @@ jobs:
         run: python3 -m http.server 3333 &
       - name: Open every page
         run: node tools/smoke-test.js
+      - name: Check dates and repeating bills (India time)
+        run: node tools/date-test.js

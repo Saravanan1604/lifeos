@@ -18,7 +18,7 @@ function _getPeriodHistory(periodType) {
   if (periodType === 'day') {
     for (let i=6;i>=0;i--) {
       const d=new Date(now); d.setDate(d.getDate()-i);
-      const ds=d.toISOString().slice(0,10);
+      const ds=_ymdLocal(d);
       const t=all.filter(x=>x.date===ds);
       const inc=t.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
       const exp=t.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
@@ -28,7 +28,7 @@ function _getPeriodHistory(periodType) {
     for (let i=5;i>=0;i--) {
       const end=new Date(now); end.setDate(end.getDate()-i*7);
       const start=new Date(end); start.setDate(start.getDate()-6);
-      const s0=start.toISOString().slice(0,10), e0=end.toISOString().slice(0,10);
+      const s0=_ymdLocal(start), e0=_ymdLocal(end);
       const t=all.filter(x=>x.date>=s0&&x.date<=e0);
       const inc=t.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
       const exp=t.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);

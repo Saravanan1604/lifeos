@@ -521,8 +521,8 @@ function openQuickBalanceModal(preSelectedId) {
   ).join('');
 
   const todayStr = today();
-  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
-  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return d.toISOString().slice(0,10); })();
+  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return _ymdLocal(d); })();
+  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return _ymdLocal(d); })();
 
   if (window.__IS_APP) return _qbAppModal(accounts, preSelectedId);
   openModal('💰 Log Bank Balance', `
@@ -1431,8 +1431,8 @@ function openQuickCashModal(preSelectedId) {
   ).join('');
 
   const todayStr = today();
-  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
-  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return d.toISOString().slice(0,10); })();
+  const yday  = (() => { const d=new Date(); d.setDate(d.getDate()-1); return _ymdLocal(d); })();
+  const y2day = (() => { const d=new Date(); d.setDate(d.getDate()-2); return _ymdLocal(d); })();
 
   openModal('💵 Log Cash Balance', `
     <div class="form-group">

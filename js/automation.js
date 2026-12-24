@@ -63,7 +63,7 @@ function detectSubscriptions() {
     // stale: last seen more than 2 cycles ago → probably cancelled
     if ((Date.now() - new Date(last.date)) / 864e5 > g * 2.2) return;
     const monthly = freq === 'monthly' ? med : freq === 'weekly' ? med * 4.345 : freq === '3monthly' ? med / 3 : med / 12;
-    out.push({ key: k, name: last.description || k, category: last.category, amount: Math.round(med), freq, next, count: similar.length, monthly, source: last.source || '' });
+    out.push({ key: k, name: last.description || k, category: last.category, amount: Math.round(med), freq, next, day: +last.date.slice(8, 10), count: similar.length, monthly, source: last.source || '' });
   });
   return out.sort((a, b) => b.monthly - a.monthly);
 }
@@ -71,7 +71,7 @@ function trackSubscription(key) {
   const s = detectSubscriptions().find(x => x.key === key); if (!s) return;
   STATE.recurring = STATE.recurring || [];
   STATE.recurring.push({ id: genId(), type: 'expense', amount: s.amount, category: s.category, icon: typeof catIcon === 'function' ? catIcon(s.category) : '💳',
-    description: s.name, source: s.source, subcategory: '', frequency: s.freq, nextDate: s.next, createdAt: new Date().toISOString() });
+    description: s.name, source: s.source, subcategory: '', frequency: s.freq, nextDate: s.next, day: s.day, createdAt: new Date().toISOString() });
   saveState();
   toast(`${s.name} added to Recurring — you'll get a reminder before it's due ✓`, 'success');
   renderSmartApp();
@@ -127,7 +127,7 @@ function cashForecast(days) {
   const rec = (STATE.recurring || []).filter(r => r.enabled !== false && r.nextDate);
   rec.forEach(r => {
     let d = r.nextDate, g = 0;
-    while (d && d <= endS && g < 400) { if (d >= todayS) add(d, (r.type === 'income' ? 1 : -1) * (+r.amount || 0), r.description || r.category); if (!r.frequency || typeof _advanceDate !== 'function') break; d = _advanceDate(d, r.frequency); g++; }
+    while (d && d <= endS && g < 400) { if (d >= todayS) add(d, (r.type === 'income' ? 1 : -1) * (+r.amount || 0), r.description || r.category); if (!r.frequency || typeof _advanceDate !== 'function') break; d = _advanceDate(d, r.frequency, r.day); g++; }
   });
   // loan EMIs not already covered by a recurring rule of the same amount
   (STATE.loans || []).forEach(l => {

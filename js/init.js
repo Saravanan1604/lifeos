@@ -48,7 +48,7 @@ function _initNativeBridges() {
       try {
         const perm = await P.LocalNotifications.requestPermissions();
         if (perm && perm.display !== 'granted') return;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = _ymdLocal(new Date());
         const due = (STATE.recurring || []).filter(r => (r.nextDate || '') <= today);
         if (!due.length) return;
         await P.LocalNotifications.schedule({

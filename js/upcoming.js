@@ -41,7 +41,7 @@ function _upcomingItems(days) {
         if (d <= horizonS) items.push({ date: d, amount: +r.amount || 0, name: r.description || r.category || 'Recurring', category: r.category || 'Other', sub: _freqLabel(r.frequency), kind: 'recurring' });
         break;
       }
-      d = (typeof _advanceDate === 'function') ? _advanceDate(d, r.frequency) : null;
+      d = (typeof _advanceDate === 'function') ? _advanceDate(d, r.frequency, r.day) : null;
       if (!r.frequency) break;
       guard++;
     }

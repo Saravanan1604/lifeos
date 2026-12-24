@@ -122,7 +122,7 @@ function renderPurchasesApp() {
   const c = document.getElementById('page-container'); if (!c) return;
   const items = [...(STATE.purchases || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const total = items.reduce((s, p) => s + (+p.amount || 0), 0);
-  const nowS = new Date().toISOString().slice(0, 10);
+  const nowS = _ymdLocal(new Date());
   const inW = items.filter(p => p.warrantyEnd && p.warrantyEnd >= nowS).length;
   const yr = String(new Date().getFullYear()), thisYr = items.filter(p => (p.date || '').startsWith(yr)).reduce((s, p) => s + (+p.amount || 0), 0);
   c.innerHTML = `<div class="pk">

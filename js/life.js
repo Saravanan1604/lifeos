@@ -135,7 +135,7 @@ function getHabitGridHTML(habits, comps) {
   for (let i = 0; i < 140; i++) {
     const d = new Date(startDate);
     d.setDate(startDate.getDate() + i);
-    const ds = d.toISOString().slice(0, 10);
+    const ds = _ymdLocal(d);
     const isFuture = ds > todayStr;
     
     if (isFuture) {
@@ -192,7 +192,7 @@ function renderHabits() {
     let streak = 0;
     const d = new Date();
     while (true) {
-      const ds = d.toISOString().slice(0, 10);
+      const ds = _ymdLocal(d);
       const h  = habits.find(x => x.id === habitId);
       let doneThat = false;
       if (h && h.target) {

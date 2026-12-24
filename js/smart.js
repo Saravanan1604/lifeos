@@ -188,7 +188,7 @@ function billPayNow(id) {
   STATE.transactions.unshift(tx);
   if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
   // advance so the auto-post on the due date doesn't charge it twice
-  r.nextDate = typeof _advanceDate === 'function' ? _advanceDate(r.nextDate, r.frequency) : r.nextDate;
+  r.nextDate = _advanceDate(r.nextDate, r.frequency, r.day);
   saveState();
   toast(`${r.description || r.category} marked paid ✓`, 'success');
   _budgetAlertCheck(r.category);
@@ -196,7 +196,7 @@ function billPayNow(id) {
 }
 function billSkip(id) {
   const r = (STATE.recurring || []).find(x => x.id === id); if (!r) return;
-  r.nextDate = typeof _advanceDate === 'function' ? _advanceDate(r.nextDate, r.frequency) : r.nextDate;
+  r.nextDate = _advanceDate(r.nextDate, r.frequency, r.day);
   saveState();
   toast(`Skipped this ${r.description || r.category} — next on ${fmtDate(r.nextDate)}`, 'info');
   _afterBillAction();

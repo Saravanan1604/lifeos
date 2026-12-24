@@ -154,7 +154,7 @@ function renderRecurring() {
   }
   const rec = STATE.recurring || [];
   const freqLabel = f => recurFreqLabel(f);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = _ymdLocal(new Date());
   const dueCount = rec.filter(r => (r.nextDate || '') <= today).length;
   const cI = typeof catIconHtml === 'function' ? catIconHtml : (n => '');
   const cC = typeof catColor === 'function' ? catColor : (() => '#6366f1');
@@ -234,7 +234,8 @@ function saveRecurringEdit(id) {
   r.category = document.getElementById('er-cat')?.value || r.category;
   r.icon = (typeof catIcon === 'function' ? catIcon(r.category) : r.icon);
   r.frequency = document.getElementById('er-freq')?.value || r.frequency;
-  r.nextDate = document.getElementById('er-next')?.value || r.nextDate;
+  const next = document.getElementById('er-next')?.value;
+  if (next && next !== r.nextDate) { r.nextDate = next; r.day = +next.slice(8, 10); }
   if (typeof saveState === 'function') saveState();
   if (typeof closeModal === 'function') closeModal();
   if (typeof toast === 'function') toast('Recurring updated', 'success');
@@ -245,20 +246,21 @@ function saveRecurringEdit(id) {
 function processRecurring() {
   const rec = STATE.recurring || [];
   if (!rec.length) return;
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = _ymdLocal(new Date());
   let posted = 0;
   rec.forEach(r => {
     if (r.enabled === false) return;   // paused rule — skip (on/off)
     let guard = 0;
     while (r.nextDate && r.nextDate <= todayStr && guard < 400) {
       guard++;
+      const next = _advanceDate(r.nextDate, r.frequency, r.day);
+      if (!(next > r.nextDate)) break;   // unknown repeat: never post the same day twice
       const tx = { id: genId(), type: r.type, amount: r.amount, date: r.nextDate, category: r.category, icon: r.icon || (typeof catIcon === 'function' ? catIcon(r.category) : '💳'), description: r.description || r.category, subcategory: r.subcategory || '', source: r.source || '', createdAt: new Date().toISOString() };
       STATE.transactions = STATE.transactions || [];
       STATE.transactions.unshift(tx);
       if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
-      r.nextDate = (typeof _advanceDate === 'function') ? _advanceDate(r.nextDate, r.frequency) : r.nextDate;
+      r.nextDate = next;
       posted++;
-      if (!r.frequency) break;
     }
   });
   if (posted) { if (typeof saveState === 'function') saveState(); if (typeof toast === 'function') toast(`Posted ${posted} recurring transaction${posted > 1 ? 's' : ''}`, 'success'); }

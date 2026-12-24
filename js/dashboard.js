@@ -147,7 +147,7 @@ function calcLifeScore() {
   const savRate = income > 0 ? ((income - expense) / income) * 100 : 0;
   const wealthScore = Math.max(0, Math.min(100, Math.round(savRate * 1.5 + (STATE.investments?.length || 0) * 5)));
 
-  const today7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toISOString().slice(0, 10); });
+  const today7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return _ymdLocal(d); });
   const recentHealth = (STATE.healthEntries || []).filter(e => today7.includes(e.date));
   const avgMood = recentHealth.length ? recentHealth.reduce((s, e) => s + (e.mood || 5), 0) / recentHealth.length : 5;
   const avgSleep = recentHealth.length ? recentHealth.reduce((s, e) => s + (e.sleep || 7), 0) / recentHealth.length : 7;
@@ -155,7 +155,7 @@ function calcLifeScore() {
 
   const habits = STATE.habits || [];
   const comps = STATE.habitCompletions || [];
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = _ymdLocal(new Date());
   const doneToday = comps.filter(c => c.date === todayStr).length;
   const prodScore = habits.length > 0 ? Math.round((doneToday / habits.length) * 100) : 50;
 

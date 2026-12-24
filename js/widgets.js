@@ -43,7 +43,7 @@ const WIDGET_REGISTRY = {
       `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:10px"><span style="font-size:40px">💡</span><p style="font-size:20px;font-weight:700;max-width:90%">${r}</p></div>`;
   } },
   actualbudget: { label: 'Category — Actual vs Budget', group: 'Analytics', type: 'chart', build(cid) {
-    const ym = new Date().toISOString().slice(0, 7);
+    const ym = _ymdLocal(new Date()).slice(0, 7);
     const buds = (STATE.budgets || []).slice(0, 8);
     const spentMap = Object.fromEntries(_hwCatSpend(ym));
     _hwMake(cid, { type: 'bar', data: { labels: buds.map(b => b.category), datasets: [

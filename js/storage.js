@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 750;
+const APP_BUILD = 751;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -198,8 +198,9 @@ function fmtDate(d) {
   return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+// The day on the user's own clock. (toISOString() is UTC: in India it said "yesterday" until 5:30 am.)
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return _ymdLocal(new Date());
 }
 
 function filterTxByPeriod(txns, period) {

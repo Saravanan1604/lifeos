@@ -3,7 +3,7 @@ function seedDemoData() {
   if (!confirm('This will fill your atworth with realistic demo data so you can explore all features. Continue?')) return;
 
   const now = new Date();
-  function daysAgo(n) { const d = new Date(now); d.setDate(d.getDate() - n); return d.toISOString().slice(0,10); }
+  function daysAgo(n) { const d = new Date(now); d.setDate(d.getDate() - n); return _ymdLocal(d); }
 
   // Transactions
   STATE.transactions = [

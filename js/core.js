@@ -750,7 +750,7 @@ function checkStreak() {
   const t = today();
   if (STATE.lastActive === t) return;
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  const yStr = yesterday.toISOString().slice(0, 10);
+  const yStr = _ymdLocal(yesterday);
   if (STATE.lastActive === yStr) { STATE.streak = (STATE.streak || 0) + 1; }
   else if (STATE.lastActive && STATE.lastActive !== t) { STATE.streak = 1; }
   else if (!STATE.lastActive) { STATE.streak = 1; }

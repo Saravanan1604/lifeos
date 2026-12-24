@@ -1,6 +1,6 @@
 # Life OS (atworth) — App Overview & Deployment Guide
 
-*Status as of build **749** (13 Nov 2026).*
+*Status as of build **751** (24 Dec 2026).*
 
 Life OS (brand name **atworth**) is a personal finance and "life operating system" app. It tracks:
 
@@ -302,6 +302,8 @@ There is **no build step**. Vercel serves the repo files as they are; `vercel.js
 | 747 | **Code clean-up, round 2**: removed ~1,670 lines — functions no code calls any more (e.g. `generateInsights`, old net-worth card `nwOverviewHtml` / `nwTrendHtml`), old versions that a newer file always replaces (old Assets page `renderInvestmentsApp`, old Analytics `renderAnalyticsApp` + its cleanup.js add-on, old Bills list `_renderUpcomingApp`, old Home budget card, older copies of `processRecurring`, `_advanceDate`, `openNotifPanel`, `exportData`, `importData`, `backupToDrive` …), and ~480 unused / duplicate style rules across mobile, styles, premium and calc CSS. Found with a JS parser (only functions not used while the app loads are removed). Checked with before/after screenshots of 29 pages × 4 views and the page check. Total CSS+JS 2.74 MB → 2.63 MB |
 | 748 | **Add from screenshot** (`js/shotimport.js`): Home "Scan SMS" button is now **Scan** → Payment screenshot / SMS text. Works like AI Fix categories: copy a request (today's date, your categories and accounts) → open Gemini → attach Google Pay / PhonePe / bank screenshots → paste the answer → review list (tick, tap amount to switch expense/income, category, account, duplicates left unticked) → Add. Your own name → category rules win; chosen categories are remembered; an account updates its balance like a normal entry |
 | 749 | **Scan** button inside the **+** add screen (top right, new entries only): closes the add screen and opens Scan → Payment screenshot / SMS text |
+| 750 | **Daily limits** (`js/limits.js`, Settings → Daily limits, off until you set one): fixed ₹/day cap for everyday spends, weekly grocery limit and "No eating out today" on the Today card |
+| 751 | **Dates and repeating bills are right in India time.** The app used the UTC day in ~40 places: between 00:00 and 05:30 IST new entries, habit ticks and the day streak landed on the day before; every repeating bill moved **one day earlier each time** (5 Jan → 4 Feb → 3 Mar), weekly ones every 6 days, and a **daily repeat added 400 copies** each time the app opened. Now all use the local day (`_ymdLocal`), rules remember their day of the month (31 Jan → 28 Feb → 31 Mar) and an unknown repeat can never post twice. Month comparison uses the 1st to the last day; the old CSV import reads 05/01/2025 as 5 January. New `tools/date-test.js` (27 checks in India, UTC and New York time) runs on every push. The 5 files missing from the offline list in `sw.js` are added |
 
 ### Testing locally
 

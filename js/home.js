@@ -52,7 +52,7 @@ function _homeFacts() {
     while (d && d <= endS && g < 40) {
       if (d >= todayS) { if (r.type === 'income') incomeLeft += +r.amount || 0; else billsLeft += +r.amount || 0; }
       if (!r.frequency || typeof _advanceDate !== 'function') break;
-      d = _advanceDate(d, r.frequency); g++;
+      d = _advanceDate(d, r.frequency, r.day); g++;
     }
   });
   // liquid money: banks + cash − card dues

@@ -356,22 +356,8 @@ function doCSVImport() {
     else if (/emi|loan|equated/i.test(desc)) cat = 'EMI';
     else if (/hospital|pharma|medical|doctor|health/i.test(desc)) cat = 'Health';
 
-    // Parse date — try multiple formats
-    let dateStr = today();
-    const raw = row[dateCol] || '';
-    const cleaned = raw.replace(/['"]/g,'').trim();
-    const parsed = new Date(cleaned);
-    if (!isNaN(parsed.getTime())) {
-      dateStr = parsed.toISOString().slice(0,10);
-    } else {
-      // Try DD/MM/YYYY or DD-MM-YYYY
-      const m = cleaned.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (m) {
-        const yr = m[3].length===2 ? '20'+m[3] : m[3];
-        const d2 = new Date(`${yr}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`);
-        if (!isNaN(d2.getTime())) dateStr = d2.toISOString().slice(0,10);
-      }
-    }
+    // Bank files are day-first (05/01/2025 = 5 January)
+    const dateStr = _parseCsvDate((row[dateCol] || '').replace(/['"]/g,''));
 
     STATE.transactions = STATE.transactions || [];
     STATE.transactions.push({
@@ -539,32 +525,32 @@ function processRecurringTransactions() {
   let added = 0;
   recs.forEach(r => {
     while (r.nextDate <= todayStr) {
+      const next = _advanceDate(r.nextDate, r.frequency, r.day);
+      if (!(next > r.nextDate)) break;   // unknown repeat: never post the same day twice
       STATE.transactions = STATE.transactions || [];
       STATE.transactions.push({ id:genId(), type:r.type, amount:r.amount, date:r.nextDate, category:r.category, description:(r.description||r.category)+' (auto)', icon:r.icon||'🔄' });
       added++;
-      r.nextDate = _advanceDate(r.nextDate, r.frequency);
+      r.nextDate = next;
     }
   });
   if (added > 0) { saveState(); toast(`🔄 ${added} recurring transaction${added>1?'s':''} auto-added`, 'info'); }
 }
 
-function _advanceDate(dateStr, freq) {
-  const d = new Date(dateStr + 'T00:00:00');
-  switch (freq) {
-    case 'daily':     d.setDate(d.getDate() + 1); break;
-    case 'weekly':    d.setDate(d.getDate() + 7); break;
-    case 'monthly':   d.setMonth(d.getMonth() + 1); break;
-    case '2monthly':  d.setMonth(d.getMonth() + 2); break;
-    case '3monthly':  d.setMonth(d.getMonth() + 3); break;
-    case '6monthly':  d.setMonth(d.getMonth() + 6); break;
-    case 'yearly':    d.setFullYear(d.getFullYear() + 1); break;
-    case '2yearly':   d.setFullYear(d.getFullYear() + 2); break;
-    case '3yearly':   d.setFullYear(d.getFullYear() + 3); break;
-    case '5yearly':   d.setFullYear(d.getFullYear() + 5); break;
-    case '10yearly':  d.setFullYear(d.getFullYear() + 10); break;
-    default: return dateStr;
-  }
-  return d.toISOString().slice(0, 10);
+// Next date of a repeating entry. `day` (optional) is the day of the month the
+// rule belongs to, so 31 Jan → 28 Feb → 31 Mar. An unknown repeat returns the
+// same date. Build 751: returns the LOCAL day; the UTC day moved every repeat
+// one day early in India, and a daily repeat never moved at all.
+const _RECUR_MONTHS = { monthly: 1, '2monthly': 2, '3monthly': 3, '6monthly': 6, yearly: 12, '2yearly': 24, '3yearly': 36, '5yearly': 60, '10yearly': 120 };
+function _advanceDate(dateStr, freq, day) {
+  const d = new Date(dateStr + 'T00:00:00'), months = _RECUR_MONTHS[freq];
+  if (freq === 'daily') d.setDate(d.getDate() + 1);
+  else if (freq === 'weekly') d.setDate(d.getDate() + 7);
+  else if (months) {
+    const want = +day || d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(want, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  } else return dateStr;
+  return _ymdLocal(d);
 }
 
 
@@ -871,8 +857,8 @@ function buildNotifications() {
   // ── Habit streak alerts ──
   const habits = STATE.habits || [];
   const completions = STATE.habitCompletions || [];
-  const todayISO = now.toISOString().slice(0,10);
-  const yesterISO = new Date(now - 86400000).toISOString().slice(0,10);
+  const todayISO = _ymdLocal(now);
+  const yesterISO = _ymdLocal(new Date(now - 86400000));
   habits.forEach(h => {
     const doneToday = completions.some(c => c.habitId === h.id && c.date === todayISO);
     const doneYest  = completions.some(c => c.habitId === h.id && c.date === yesterISO);
@@ -1027,14 +1013,14 @@ function buildPeriodComparisonChips(period) {
     let start, end;
     if (p === 'month') {
       const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-      start = d.toISOString().slice(0,10);
-      end   = new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10);
+      start = _ymdLocal(d);
+      end   = _ymdLocal(new Date(d.getFullYear(), d.getMonth()+1, 0));
     } else if (p === 'week') {
       const dow = (now.getDay()+6)%7;
       const mon = new Date(now); mon.setDate(now.getDate() - dow + offset*7);
-      start = mon.toISOString().slice(0,10);
+      start = _ymdLocal(mon);
       const sun = new Date(mon); sun.setDate(mon.getDate()+6);
-      end = sun.toISOString().slice(0,10);
+      end = _ymdLocal(sun);
     } else if (p === 'year') {
       start = `${now.getFullYear()+offset}-01-01`;
       end   = `${now.getFullYear()+offset}-12-31`;
@@ -1103,7 +1089,7 @@ function _applyFinTextSearch(txns) {
 function buildSpendingPulseHTML() {
   const txns = STATE.transactions || [];
   const now  = new Date();
-  const todayStr  = now.toISOString().slice(0,10);
+  const todayStr  = _ymdLocal(now);
   const monthStr  = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
 
   const todayTxns = txns.filter(t => t.date === todayStr);
