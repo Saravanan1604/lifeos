@@ -12,7 +12,8 @@ const is = (p, name, got, want) => { checks++; const g = JSON.stringify(got), w 
 
 // One case = its own server copy and two phones that start with the same data
 async function pair(browser, start) {
-  const srv = { state: JSON.parse(JSON.stringify(start || {})), pushes: 0 }, fails = [];
+  const srv = { state: JSON.parse(JSON.stringify(start || {})), pushes: 0 }, fails = [], t0 = Date.now();
+  const clock = () => new Date(Date.parse(NOW) + Date.now() - t0);   // both phones have the same time, also on a slow machine
   const dev = async name => {
     const ctx = await browser.newContext({ ...devices['Pixel 7'], timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
     const page = await ctx.newPage(), d = { page, ctx, online: false };
@@ -27,14 +28,14 @@ async function pair(browser, start) {
       if (/\/sync$/.test(q.url())) { srv.state = JSON.parse(q.postData()).state; srv.pushes++; return r.fulfill({ headers: h, body: '{"ok":true}' }); }
       return r.fulfill({ headers: h, body: JSON.stringify({ user: { name: 'T', email: 't' }, state: srv.state }) });
     });
-    await page.clock.install({ time: new Date(NOW) });
+    await page.clock.install({ time: clock() });
     await page.goto(BASE);
     await page.evaluate(s => { localStorage.clear(); localStorage.setItem('_isApp', '1'); localStorage.setItem('lifeos_token', 'x');
       ['lifeos_tour3_done', 'lifeos_onboarded', 'lifeos_digest_2026-12-24'].forEach(k => localStorage.setItem(k, '1'));
       localStorage.setItem('lifeos_v1', JSON.stringify(Object.assign({ user: { name: 'T', email: 't', id: 't' }, settings: { theme: 'light', name: 'T' }, transactions: [] }, s))); }, start || {});
     d.open = async on => { d.online = !!on; await page.reload(); await page.waitForTimeout(on ? 900 : 600); d.online = false; };
-    d.run = (fn, arg) => page.evaluate(fn, arg);
-    d.sync = async () => { d.online = true; await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && _syncBusy; i++) await w(20);
+    d.run = async (fn, arg) => { await page.clock.setSystemTime(clock()); return page.evaluate(fn, arg); };
+    d.sync = async () => { d.online = true; await page.clock.setSystemTime(clock()); await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && _syncBusy; i++) await w(20);
       clearTimeout(_pushTimer); _lastCloudHash = ''; _lastPullOk = 0; await pullFromCloud(); clearTimeout(_pushTimer); if (_isDirty()) await _pushToCloud(); clearTimeout(_pushTimer); }); d.online = false; };
     return d;
   };
