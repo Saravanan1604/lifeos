@@ -21,22 +21,32 @@ jobs:
       - name: Serve the app
         run: python3 -m http.server 3333 &
       - name: Open every page
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/smoke-test.js
       - name: Check dates and repeating bills (India time)
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/date-test.js
       - name: Check account balances after edits, deletes and transfers
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/balance-test.js
       - name: Check that two devices stay in step
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/sync-test.js
       - name: Check that typed text is only ever shown as text
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/safe-text-test.js
       - name: Check that the app picks the right category (typing and every import)
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/category-test.js
       - name: Check that own transfers and card bills are never counted as spending
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/transfer-test.js
       - name: Check that the same payment is not counted twice, and that the app asks
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/dupe-test.js
       - name: Check select, swipe, delete, Undo and Fix categories (with real touches)
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/select-test.js
       - name: Check the debt-free plan (EMI, gold and hand loans, calculated twice)
+        if: ${{ !cancelled() }}   # also when a check before it failed
         run: node tools/debt-test.js

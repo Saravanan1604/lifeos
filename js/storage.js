@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 757;
+const APP_BUILD = 758;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -88,7 +88,7 @@ function _ensureLogIds(arr) {
 }
 function saveState() {
   const lastSavedStr = localStorage.getItem(DB.KEY);
-  const now = Date.now();
+  const now = Date.now(), after = t => Math.max(now, (t || 0) + 1);   // later than what it replaces, also when the clocks of phone and PC differ
   // Every item needs an id: the sync merge drops local items without one,
   // which silently lost some balance updates (and then the balance itself).
   LIVE_SYNC_KEYS.forEach(k => _ensureLogIds(STATE[k]));
@@ -114,15 +114,15 @@ function saveState() {
           // silently reverted on the next pull).
           const old = prevById.get(item.id);
           // (What the app adds or moves by itself brings its own early stamp: see _autoStep.)
-          if (!old || JSON.stringify(old) !== JSON.stringify(item)) item._u = item._auto && item._auto !== (old && old._auto) ? item._auto : now;
+          if (!old || JSON.stringify(old) !== JSON.stringify(item)) item._u = item._auto && item._auto !== (old && old._auto) ? item._auto : after(old && old._u);
           // Undo of a delete → lift the tombstone so the item isn't eaten again.
-          if (tombId.has(item.id)) { resurrected.add(item.id); item._u = now; }
+          if (tombId.has(item.id)) { resurrected.add(item.id); item._u = after(tombId.get(item.id).at); }
         });
         // Auto-tombstone: present last save, gone now → deleted.
         prevArr.forEach(item => {
           if (!item || !item.id || curIds.has(item.id)) return;
           const d = tombId.get(item.id) || { id: item.id };
-          d.at = now;   // deleted, brought back and deleted again: the last time counts
+          d.at = after(item._u);   // deleted, brought back and deleted again: the last time counts
           if (!tombId.has(item.id)) { STATE.deletedIds.push(d); tombId.set(item.id, d); }
         });
       });
@@ -132,7 +132,7 @@ function saveState() {
       STATE.deletedIds = STATE.deletedIds.filter(d => d.at >= cutoff);
       // The same edit stamp for single values (limits, habit amounts, category rules…)
       const was = _syncValues(prev), is = _syncValues(STATE), at = STATE.valueEdits = STATE.valueEdits || {};
-      new Set([...was.keys(), ...is.keys()]).forEach(p => { if (JSON.stringify(was.get(p)) !== JSON.stringify(is.get(p))) at[p] = now; });
+      new Set([...was.keys(), ...is.keys()]).forEach(p => { if (JSON.stringify(was.get(p)) !== JSON.stringify(is.get(p))) at[p] = after(at[p]); });
       Object.keys(at).forEach(p => { if (at[p] < cutoff) delete at[p]; });
     } catch {}
   }

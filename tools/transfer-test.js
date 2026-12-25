@@ -216,7 +216,7 @@ const CASES = {
 
 (async () => {
   const browser = await chromium.launch(), only = process.env.CASE;
-  await Promise.all(Object.entries(CASES).filter(([k]) => !only || only.split(',').includes(k)).map(async ([k, f]) => { try { await f(browser); } catch (e) { n++; fails.push(`${k}: ${e.message.split('\n')[0]}`); } }));
+  await Promise.all(Object.entries(CASES).filter(([k]) => !only || only.split(',').includes(k)).map(async ([k, f]) => { try { await f(browser); } catch (e) { n++; fails.push(`${k}: ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`); } }));
   await browser.close();
   if (fails.length) { console.log(`${fails.length} problem(s) in ${n} checks:\n` + fails.map(f => '  ✗ ' + f).join('\n')); process.exit(1); }
   console.log(`OK: ${n} transfer checks passed`);

@@ -34,8 +34,9 @@ async function pair(browser, start) {
       ['lifeos_tour3_done', 'lifeos_onboarded', 'lifeos_digest_2026-12-24'].forEach(k => localStorage.setItem(k, '1'));
       localStorage.setItem('lifeos_v1', JSON.stringify(Object.assign({ user: { name: 'T', email: 't', id: 't' }, settings: { theme: 'light', name: 'T' }, transactions: [] }, s))); }, start || {});
     d.open = async on => { d.online = !!on; await page.reload(); await page.waitForTimeout(on ? 900 : 600); d.online = false; };
-    d.run = async (fn, arg) => { await page.clock.setSystemTime(clock()); return page.evaluate(fn, arg); };
-    d.sync = async () => { d.online = true; await page.clock.setSystemTime(clock()); await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && _syncBusy; i++) await w(20);
+    d.time = () => new Date(clock() - (d.late || 0));
+    d.run = async (fn, arg) => { await page.clock.setSystemTime(d.time()); return page.evaluate(fn, arg); };
+    d.sync = async () => { d.online = true; await page.clock.setSystemTime(d.time()); await page.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 100 && _syncBusy; i++) await w(20);
       clearTimeout(_pushTimer); _lastCloudHash = ''; _lastPullOk = 0; await pullFromCloud(); clearTimeout(_pushTimer); if (_isDirty()) await _pushToCloud(); clearTimeout(_pushTimer); }); d.online = false; };
     return d;
   };
@@ -84,6 +85,19 @@ const CASES = {
     await B.run(() => { delete STATE.tagBudgets.trip; saveState(); }); await B.sync(); await A.sync();
     is(p, 'a removed tag budget stays removed', await A.run(() => (STATE.tagBudgets || {}).trip || null), null);
     await quiet('rules', p);
+  },
+  'the clock of phone B is ten minutes behind': async p => {
+    const { A, B } = p; B.late = 600e3;
+    await A.run(() => { STATE.transactions = [{ id: 'k1', type: 'expense', amount: 5, date: '2026-12-24', category: 'Food', description: 'Tea' }, { id: 'k2', type: 'expense', amount: 9, date: '2026-12-24', category: 'Food', description: 'Tea' }]; STATE.tagBudgets = { trip: 500, home: 100 }; saveState(); });
+    await A.sync(); await B.sync();
+    await B.run(() => { STATE.transactions = STATE.transactions.filter(t => t.id !== 'k1'); STATE.transactions[0].amount = 12; delete STATE.tagBudgets.trip; STATE.tagBudgets.home = 200; saveState(); });
+    await B.sync(); await A.sync();
+    is(p, 'what B changed last counts: deleted, new amount, new budget', await A.run(() => [STATE.transactions.map(t => t.id + ':' + t.amount), STATE.tagBudgets]), [['k2:12'], { home: 200 }]);
+    await A.run(() => { STATE.transactions.push({ id: 'k1', type: 'expense', amount: 5, date: '2026-12-24', category: 'Food', description: 'Tea' }); saveState(); }); await A.sync(); await B.sync();
+    is(p, 'brought back on A: it is on B again', await B.run(() => STATE.transactions.map(t => t.id).sort()), ['k1', 'k2']);
+    await B.run(() => { STATE.transactions = STATE.transactions.filter(t => t.id !== 'k1'); saveState(); }); await B.sync(); await A.sync();
+    is(p, 'and deleted once more on B', await A.run(() => STATE.transactions.map(t => t.id)), ['k2']);
+    await quiet('clock', p);
   },
   'the same bill is not added by both phones': async p => {
     const { A, B } = p, see = () => [STATE.transactions.filter(t => t.description === 'Rent').length, STATE.bankAccounts[0].balance, STATE.recurring[0].nextDate];
