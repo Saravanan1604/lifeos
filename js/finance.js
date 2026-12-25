@@ -2018,22 +2018,14 @@ function applyTxPreset(i) {
   const t = _presetCache[i]; if (!t) return;
   const set = (id, v) => { const el = document.getElementById(id); if (el != null && v != null) el.value = v; };
   set('tx-type', t.type); set('tx-amount', t.amount); set('tx-cat', t.category); set('tx-source', t.source || '');
+  document.getElementById('tx-cat').dataset.picked = 'preset';
   _haptic(12);
 }
 
-// (7) Smart auto-category from description history
-function recAutoCategory(desc) {
-  desc = (desc || '').trim().toLowerCase(); if (desc.length < 2) return;
-  const ruled = (typeof getCategoryRule === 'function') ? getCategoryRule(desc) : null;
-  let cat = ruled;
-  if (!cat) {
-    const m = {};
-    (STATE.transactions || []).forEach(t => { if ((t.description || '').trim().toLowerCase() === desc) m[t.category] = (m[t.category] || 0) + 1; });
-    const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
-    if (top) cat = top[0];
-  }
-  const sel = document.getElementById('tx-cat');
-  if (cat && sel && [...sel.options].some(o => o.value === cat)) sel.value = cat;
+// (7) Category from the description, until you pick one by hand
+function recAutoCategory() {
+  const sel = document.getElementById('tx-cat'), desc = document.getElementById('tx-desc')?.value || '';
+  if (sel && !sel.dataset.picked && desc.trim().length > 1) sel.value = autoCatName(desc, document.getElementById('tx-type')?.value);
 }
 
 // (12) Global search across transactions / notes / categories
@@ -2135,19 +2127,44 @@ function openTxPad(type, editId) {
     repeat: ex && ex.recurringId ? ((STATE.recurring || []).find(r => r.id === ex.recurringId)?.frequency || '') : '',
     date: ex ? ex.date : today(),
     time: ex ? (ex.time || _nowTime()) : _nowTime(),
-    receipt: ex ? (ex.receipt || '') : ''
+    receipt: ex ? (ex.receipt || '') : '',
+    picked: ex ? 'you' : '',   // 'you' = category chosen by hand, 'recent' = from a Recent chip, '' = the app decides
+    auto: null                 // what autoCategory() found for the note
   };
-  if (!_pad.category) {
-    const cats = getAllCategories().filter(c => c.type === _pad.type || c.type === 'both');
-    _pad.category = cats[0]?.name || 'Food';
-  }
+  if (!_pad.category) _pad.category = _padFirstCat();
   renderTxPad();
 }
+function _padFirstCat() {
+  const cats = getAllCategories().filter(c => c.type === _pad.type || c.type === 'both');
+  return cats[0]?.name || 'Food';
+}
+// Build 753 — type what it was for ("KFC", "petrol") and the category follows by itself,
+// until you pick one by hand.
+let _padNoteT = null;
+function padNote(v) {
+  _pad.notes = v;
+  clearTimeout(_padNoteT);
+  if (_pad.picked) return;
+  const g = autoCategory(v, _pad.type);
+  if (g || !v.trim()) _padAutoCat(g); else _padNoteT = setTimeout(() => { if (_pad && !_pad.picked) _padAutoCat(null); }, 500);   // still typing: don't jump to "Not sure" at once
+}
+function _padAutoCat(g) {
+  _pad.auto = g;
+  _pad.category = g ? g.cat : _pad.notes.trim() ? autoCatName('', _pad.type) : _padFirstCat();
+  const el = document.getElementById('pad-cat');
+  if (el) { el.innerHTML = _padCatHtml(); if (window.lucide && lucide.createIcons) lucide.createIcons(); }
+}
+function _padCatHtml() {
+  const lost = !_pad.picked && !_pad.auto && _pad.notes.trim(), ic = catIconHtml(_pad.category), col = catColor(_pad.category);
+  return `${_pad.auto ? '<i class="px-auto">Auto</i>' : ''}<span class="${window.__IS_APP ? 'px-cat' : 'pad-cat-ic'}" style="--c:${col};background:${col}">${ic}</span>${lost ? '<em>Not sure, tap to choose</em>' : esc(_pad.category)}`;
+}
+function padSetCategory(cat) { Object.assign(_pad, { category: cat, picked: 'you', auto: null }); closeModal(); renderTxPad(); }
 function padClose() { const el = document.getElementById('txpad'); if (el) el.remove(); document.documentElement.classList.remove('txpad-open'); _pad = null; }
 function padSetType(t) {
   _pad.type = t;
   const cats = getAllCategories().filter(c => c.type === t || c.type === 'both');
-  if (!cats.some(c => c.name === _pad.category)) _pad.category = cats[0]?.name || _pad.category;
+  if (!cats.some(c => c.name === _pad.category)) _pad.picked = '';
+  if (!_pad.picked) _padAutoCat(autoCategory(_pad.notes, t));
   renderTxPad();
 }
 function _padFmtNum(v) { return (+v).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
@@ -2215,7 +2232,7 @@ function padSetDefaultAccount(v) {
 function padPickCategory() {
   const cats = getAllCategories().filter(c => c.type === _pad.type || c.type === 'both');
   openModal('Choose Category', `<div class="pad-cats">${cats.map(c =>
-    `<button onclick="_pad.category='${escJs(c.name)}';closeModal();renderTxPad()"><span class="pad-cat-lucide">${catIconHtml(c.name)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+    `<button class="${c.name === _pad.category ? 'cur' : ''}" onclick="padSetCategory('${escJs(c.name)}')"><span class="pad-cat-lucide">${catIconHtml(c.name)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
     <button class="pad-cat-manage" onclick="closeModal();padClose();navigate('categories')"><i data-lucide="settings-2"></i> Add / manage categories</button>`);
 }
 function padPickSubcat() {
@@ -2410,6 +2427,8 @@ function padSetTime(v) { if (v) _pad.time = v; renderTxPad(); }
 function padSave() {
   const amount = +(+_padEval(_pad.expr)).toFixed(2);
   if (!amount || amount <= 0 || isNaN(amount)) { toast('Enter a valid amount', 'error'); return; }
+  clearTimeout(_padNoteT);
+  if (!_pad.picked) _padAutoCat(autoCategory(_pad.notes, _pad.type));   // saved before the note was read
   const icon = getAllCategories().find(c => c.name === _pad.category)?.icon || catIcon(_pad.category) || '💳';
   if (_pad.mode === 'edit') {
     const tx = (STATE.transactions || []).find(t => t.id === _pad.id);
@@ -2455,8 +2474,8 @@ function padSave() {
       STATE.recurring.push(rule);
       newTx.recurringId = rule.id;
     }
-    // Learn "name → category" and fix older same-named rows still in Other
-    if (_pad.notes && !/^others?$/i.test(_pad.category)) applyCategoryToSameName(_pad.notes, _pad.category, newTx.id, true);
+    // You picked it yourself → learn "name → category" and fix older same-named rows still in Other
+    if (_pad.notes && _pad.picked === 'you' && !/^others?$/i.test(_pad.category)) applyCategoryToSameName(_pad.notes, _pad.category, newTx.id, true);
     if (typeof addXP === 'function') addXP(10, 'Transaction logged');
   }
   saveState();
@@ -2476,7 +2495,6 @@ function renderTxPad() {
   if (!el) { el = document.createElement('div'); el.id = 'txpad'; document.body.appendChild(el); }
   document.documentElement.classList.add('txpad-open');
   const acctLabel = _pad.source ? _sourceLabel(_pad.source) : 'Select account';
-  const catIc = catIcon(_pad.category), catCol = catColor(_pad.category);
   const dateLabel = new Date(_pad.date + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   const isIncome = _pad.type === 'income';
   if (window.__IS_APP) { el.className = 'px'; el.innerHTML = _padAppHtml(acctLabel, dateLabel, isIncome); if (window.lucide && lucide.createIcons) lucide.createIcons(); setTimeout(() => { const inp = document.getElementById('pad-amount-input'); if (inp && !_pad.expr) inp.focus(); }, 80); return; }
@@ -2494,7 +2512,7 @@ function renderTxPad() {
 
     <div class="pad-pickrow">
       <div class="pad-field"><label><i data-lucide="wallet"></i> Account</label><button onclick="padPickAccount()">${esc(acctLabel)}</button></div>
-      <div class="pad-field"><label><i data-lucide="shapes"></i> Category</label><button onclick="padPickCategory()"><span class="pad-cat-ic" style="background:${catCol}">${catIconHtml(_pad.category)}</span>${esc(_pad.category)}</button></div>
+      <div class="pad-field"><label><i data-lucide="shapes"></i> Category</label><button onclick="padPickCategory()" id="pad-cat">${_padCatHtml()}</button></div>
     </div>
 
     <div class="pad-pickrow pad-mini">
@@ -2522,7 +2540,7 @@ function renderTxPad() {
     </div>` : ''; })()}
 
     <div class="pad-notes-wrap">
-      <textarea class="pad-notes" placeholder="Add notes…" oninput="_pad.notes=this.value" onblur="_padNotesRule()">${esc(_pad.notes)}</textarea>
+      <textarea class="pad-notes" placeholder="What for? e.g. KFC, petrol, rent…" oninput="padNote(this.value)">${esc(_pad.notes)}</textarea>
       <div class="pad-notes-actions">
         <button class="pad-calc-btn" onclick="event.stopPropagation();openCalcPage()" title="Calculator"><i data-lucide="calculator"></i></button>
         <button class="pad-mic-btn" onclick="event.stopPropagation();openVoicePage()" title="Speak to add"><i data-lucide="mic"></i></button>
@@ -2574,7 +2592,11 @@ function _padAppHtml(acctLabel, dateLabel, isIncome) {
     ${tops.length ? `<div class="px-chips">${tops.map(a => `<button type="button" onclick="padChipAmt(${a})">${cur}${a.toLocaleString('en-IN')}</button>`).join('')}</div>` : '<div class="px-chips-sp"></div>'}
     ${_pad.mode === 'add' && typeof padRecentHtml === 'function' ? padRecentHtml() : ''}
     <div class="px-card">
-      ${row('shapes', 'Category', `<span class="px-cat" style="--c:${catColor(_pad.category)}">${catIconHtml(_pad.category)}</span>${esc(_pad.category)}`, 'padPickCategory()')}
+      <div class="px-row px-note"><span class="px-ic"><i data-lucide="pencil-line"></i></span>
+        <textarea id="pad-note" rows="1" placeholder="What for? KFC, petrol, rent…" oninput="padNote(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${esc(_pad.notes)}</textarea>
+        <button onclick="event.stopPropagation();openCalcPage()" title="Calculator"><i data-lucide="calculator"></i></button>
+        <button class="mic" onclick="event.stopPropagation();openVoicePage()" title="Speak to add"><i data-lucide="mic"></i></button></div>
+      <button class="px-row" onclick="padPickCategory()"><span class="px-ic"><i data-lucide="shapes"></i></span><span class="px-l">Category</span><span class="px-v" id="pad-cat">${_padCatHtml()}</span><i data-lucide="chevron-right" class="px-chev"></i></button>
       ${row('wallet', 'Account', esc(acctLabel), 'padPickAccount()')}
       <div class="px-row px-dt"><span class="px-ic"><i data-lucide="calendar-clock"></i></span><span class="px-l">When</span>
         <label class="px-pill">${dateLabel}<input type="date" value="${_pad.date}" onchange="padSetDate(this.value)"/></label>
@@ -2584,13 +2606,6 @@ function _padAppHtml(acctLabel, dateLabel, isIncome) {
       ${row('tag', 'Subcategory', _pad.subcategory ? esc(_pad.subcategory) : '<em>None</em>', 'padPickSubcat()')}
       ${row('hash', 'Tag', _pad.tag ? '#' + esc(_pad.tag) : '<em>None</em>', 'padPickTag()')}
       ${row('repeat', 'Repeat', esc(rep), 'padPickRepeat()')}
-    </div>
-    <div class="px-notes">
-      <textarea placeholder="Add a note (e.g. Swiggy, Priya's gift)…" oninput="_pad.notes=this.value" onblur="_padNotesRule()">${esc(_pad.notes)}</textarea>
-      <div class="px-na">
-        <button onclick="event.stopPropagation();openCalcPage()" title="Calculator"><i data-lucide="calculator"></i></button>
-        <button class="mic" onclick="event.stopPropagation();openVoicePage()" title="Speak to add"><i data-lucide="mic"></i></button>
-      </div>
     </div>
     ${_pad.mode === 'add' ? `<div class="px-imp"><span>Import</span>
       <button onclick="openSmsParser()"><i data-lucide="message-square-text"></i> SMS</button>
@@ -3733,15 +3748,11 @@ function applyBulkCategory(ids) {
 }
 
 // ── Auto-categorization rules: remember "name → category" ──────────────────
-function getCategoryRule(desc) {
-  if (!desc) return null;
-  const rules = STATE.categoryRules || {};
-  return rules[desc.trim().toLowerCase()] || null;
-}
 function setCategoryRule(desc, cat) {
   if (!desc || !cat) return;
   STATE.categoryRules = STATE.categoryRules || {};
   STATE.categoryRules[desc.trim().toLowerCase()] = cat;
+  _acReset();
 }
 
 // Re-categorise every transaction whose name matches `desc` (trimmed,
@@ -3769,14 +3780,6 @@ function applyCategoryToSameName(desc, cat, excludeId, onlyWeak) {
     t.category = cat; t.icon = icon; n++;
   });
   return n;
-}
-// Pad notes field lost focus → if this name has a remembered category, pick it.
-function _padNotesRule() {
-  if (!_pad || _pad.mode !== 'add') return;
-  const ruled = getCategoryRule(_pad.notes);
-  const rt = ruled && typeof Money !== 'undefined' ? Money.catType(ruled) : null;
-  if (rt && rt !== 'both' && rt !== (_pad.type === 'income' ? 'income' : 'expense')) return;
-  if (ruled && ruled !== _pad.category) { _pad.category = ruled; renderTxPad(); }
 }
 
 function openBulkTypeChange() {
@@ -3829,7 +3832,7 @@ function openAddTxModal(defaultType) {
   openModal('Add Transaction', `
     ${_presetChipsHtml()}
     <div class="form-group"><label class="form-label">Type</label>
-      <select id="tx-type" class="form-input">
+      <select id="tx-type" class="form-input" onchange="recAutoCategory()">
         <option value="expense" ${_defType==='expense'?'selected':''}>❤️ Expense</option>
         <option value="income" ${_defType==='income'?'selected':''}>💚 Income</option>
       </select></div>
@@ -3838,7 +3841,7 @@ function openAddTxModal(defaultType) {
       <div class="form-group"><label class="form-label">Date</label><input type="date" id="tx-date" class="form-input" value="${today()}"/></div>
     </div>
     <div class="form-group"><label class="form-label">Time <span style="opacity:.6;font-weight:400">(optional)</span></label><input type="time" id="tx-time" class="form-input" value="${_nowTime()}"/></div>
-    <div class="form-group"><label class="form-label">Category</label><select id="tx-cat" class="form-input">${catOptions}</select></div>
+    <div class="form-group"><label class="form-label">Category</label><select id="tx-cat" class="form-input" onchange="this.dataset.picked='you'">${catOptions}</select></div>
     <div class="form-group"><label class="form-label">Subcategory <span style="opacity:.6;font-weight:400">(optional)</span></label>
       <input type="text" id="tx-subcat" class="form-input" list="subcat-list" placeholder="e.g. Groceries, Labour cost, Restaurant"/>
       <datalist id="subcat-list">${_subcatSuggestions()}</datalist></div>
@@ -3853,7 +3856,7 @@ function openAddTxModal(defaultType) {
         <option value="monthly">Monthly</option>
         <option value="yearly">Yearly</option>`}
       </select></div>
-    <div class="form-group"><label class="form-label">Description</label><input type="text" id="tx-desc" class="form-input" placeholder="What was this for?" oninput="recAutoCategory(this.value)"/></div>
+    <div class="form-group"><label class="form-label">Description</label><input type="text" id="tx-desc" class="form-input" placeholder="What was this for? e.g. KFC, petrol, rent" oninput="recAutoCategory()"/></div>
     <div class="form-group"><label class="form-label">📎 Receipt <span style="opacity:.6;font-weight:400">(optional)</span></label>
       <input type="file" id="tx-receipt" class="form-input" accept="image/*" capture="environment" onchange="_txReceiptPreview(this,'tx-receipt-img')"/>
       <img id="tx-receipt-img" style="display:none;margin-top:10px;max-width:100%;border-radius:12px"/></div>
@@ -3872,7 +3875,8 @@ function saveTx() {
   const date = document.getElementById('tx-date').value || today();
   const catEl = document.getElementById('tx-cat');
   const category = catEl.value;
-  const icon = CATEGORIES.find(c => c.name === category)?.icon || '💳';
+  const icon = getAllCategories().find(c => c.name === category)?.icon || '💳';
+  const learn = catEl.dataset.picked === 'you';
   const description = document.getElementById('tx-desc').value.trim();
   const source = document.getElementById('tx-source')?.value || '';
   const subcategory = (document.getElementById('tx-subcat')?.value || '').trim();
@@ -3882,7 +3886,7 @@ function saveTx() {
   if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
   const dupe = _findDuplicate(amount, date, description, null);
   if (dupe) {
-    _pendingTx = { type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt };
+    _pendingTx = { type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn };
     openModal('⚠️ Possible Duplicate', `
       <p style="font-size:13px;color:var(--text2);margin-bottom:14px">A similar transaction already exists:</p>
       <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px">
@@ -3897,7 +3901,7 @@ function saveTx() {
       </div>`);
     return;
   }
-  _commitTx({ type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt });
+  _commitTx({ type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn });
 }
 
 function confirmSaveTx() {
@@ -3906,19 +3910,12 @@ function confirmSaveTx() {
 
 function _commitTx(tx) {
   STATE.transactions = STATE.transactions || [];
-  const frequency = tx.frequency || '';
-  delete tx.frequency;
-  // Auto-apply a remembered category rule for this name (if one exists)
-  const ruled = getCategoryRule(tx.description);
-  if (ruled && /^others?$/i.test(tx.category || '')) {
-    tx = { ...tx, category: ruled };
-    const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-    tx.icon = allCats.find(c => c.name === ruled)?.icon || tx.icon || '💳';
-  }
+  const frequency = tx.frequency || '', learn = tx.learn;
+  delete tx.frequency; delete tx.learn;
   const newTx = { id: genId(), ...tx, createdAt: new Date().toISOString() };
   STATE.transactions.unshift(newTx);
   _applyTxToAccount(newTx);
-  if (newTx.description && !/^others?$/i.test(newTx.category || '')) applyCategoryToSameName(newTx.description, newTx.category, newTx.id, true);
+  if (learn && newTx.description && !/^others?$/i.test(newTx.category || '')) applyCategoryToSameName(newTx.description, newTx.category, newTx.id, true);
   // Register a recurring rule (next occurrence after this one)
   if (frequency) {
     STATE.recurring = STATE.recurring || [];
@@ -4583,11 +4580,10 @@ function openSmsParser() {
 
     <!-- Results appear here after parsing -->
     <div id="sms-results-wrap" style="display:none">
-      <div style="height:1px;background:var(--glass-border);margin-bottom:14px"></div>
-      <p style="font-size:11px;font-weight:700;color:#00c9a7;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">✅ Detected transactions — edit if needed</p>
-      <div id="sms-results-list" style="max-height:45vh;overflow-y:auto;padding-right:2px"></div>
-      <div id="sms-summary" style="margin:12px 0;padding:10px 14px;border-radius:10px;background:rgba(0,201,167,0.08);border:1px solid rgba(0,201,167,0.2);font-size:13px;font-weight:600"></div>
-      <button class="btn-primary" onclick="saveAllParsedSms()" style="width:100%;background:linear-gradient(135deg,#00c9a7,#0acf83);padding:12px">💾 Save All Transactions</button>
+      <div id="sms-sorted" class="imp-sorted"></div>
+      <div id="sms-results-list" class="imp-list"></div>
+      <div class="imp-foot"><div id="sms-summary"></div>
+        <button class="btn-primary" onclick="saveAllParsedSms()">Save all</button></div>
     </div>`);
 }
 
@@ -4622,9 +4618,67 @@ function parseAllSmsBlocks() {
   else showSmsStatus(`✅ Parsed ${_smsResults.length} message${_smsResults.length > 1 ? 's' : ''} successfully`, 'ok');
 }
 
-function _makeSrCatOptions(selectedCat) {
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  return allCats.map(c => `<option value="${esc(c.name)}" ${c.name === selectedCat ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('');
+function _makeSrCatOptions(selectedCat, type) {
+  return getAllCategories().filter(c => !type || c.type === 'both' || c.type === type || c.name === selectedCat)
+    .map(c => `<option value="${esc(c.name)}" ${c.name === selectedCat ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('');
+}
+
+// ── Build 753: review rows shared by SMS, CSV / Excel, PDF and Bulk entry ──
+// p = the id prefix of the row's boxes. The category follows the name and the type until you
+// pick one; your pick goes to every row with the same name and is remembered on save.
+const _IMP = { sr: ['sms-card-', 'sms'], cv: ['csv-card-', 'csv'], pf: ['pdf-card-', 'pdf'], br: ['bulk-row-', 'bulk'] };
+const _impEl = (p, f, i) => document.getElementById(`${p}-${f}-${i}`);
+function _impRows(p) {   // the numbers of the rows that are still in the list
+  const n = p === 'sr' ? _smsResults.length : p === 'cv' ? _csvResults.length : p === 'pf' ? _pdfResults.length : _bulkRows;
+  return Array.from({ length: n }, (_, i) => i).filter(i => { const c = document.getElementById(_IMP[p][0] + i); return c && c.style.display !== 'none'; });
+}
+function _impCard(p, r, i, removeFn, sumFn, extra) {
+  return `<div id="${_IMP[p][0]}${i}" class="imp">
+    <div class="imp-a"><input type="text" class="form-input imp-name" id="${p}-desc-${i}" value="${esc(r.description)}" placeholder="Name" aria-label="Name" onchange="_impGuess('${p}',${i})"/>
+      <button class="imp-x" onclick="${removeFn}(${i})" aria-label="Leave this one out"><i data-lucide="x"></i></button></div>
+    <div class="imp-b"><input type="number" class="form-input" id="${p}-amount-${i}" value="${r.amount}" step="0.01" min="0" aria-label="Amount" oninput="${sumFn}()"/>
+      <select class="form-input" id="${p}-type-${i}" aria-label="Type" onchange="_impGuess('${p}',${i});${sumFn}()">
+        <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>Expense</option><option value="income" ${r.type === 'income' ? 'selected' : ''}>Income</option></select></div>
+    <div class="imp-b"><select class="form-input imp-cat" id="${p}-cat-${i}" aria-label="Category" onchange="_impPick('${p}',${i})">${_makeSrCatOptions(r.category, r.type)}</select>
+      <input type="date" class="form-input imp-date" id="${p}-date-${i}" value="${r.date}" aria-label="Date"/></div>
+    ${extra || ''}</div>`;
+}
+function _impGuess(p, i) {
+  const sel = _impEl(p, 'cat', i), type = _impEl(p, 'type', i).value, fit = Money.catType(sel.value);
+  if (fit !== 'both' && fit !== type) delete sel.dataset.picked;
+  sel.innerHTML = _makeSrCatOptions(sel.dataset.picked ? sel.value : autoCatName(_impEl(p, 'desc', i).value, type), type);
+  _impCount(p);
+}
+function _impPick(p, i) {
+  const sel = _impEl(p, 'cat', i), type = _impEl(p, 'type', i).value, name = _impEl(p, 'desc', i).value.trim(), key = _acKey(name);
+  sel.dataset.picked = '1';
+  const same = key ? _impRows(p).filter(j => j !== i && !_impEl(p, 'cat', j).dataset.picked && _impEl(p, 'type', j).value === type && _acKey(_impEl(p, 'desc', j).value) === key) : [];
+  same.forEach(j => { _impEl(p, 'cat', j).value = sel.value; });
+  if (same.length) toast(`${same.length} more "${name.slice(0, 24)}" also set to ${sel.value}`, 'success');
+  _impCount(p);
+}
+// "38 of 42 have a category", and one tap jumps to the next one that is still in Other
+function _impCount(p) {
+  const rows = _impRows(p), el = document.getElementById(_IMP[p][1] + '-sorted');
+  const left = rows.filter(i => { const o = /^other/i.test(_impEl(p, 'cat', i).value); document.getElementById(_IMP[p][0] + i).classList.toggle('todo', o); return o; });
+  if (el) el.innerHTML = !rows.length ? '' : left.length ? `<span><b>${rows.length - left.length} of ${rows.length}</b> have a category</span><button type="button" onclick="_impNext('${p}')">${left.length} left to choose</button>` : `<span><b>All ${rows.length}</b> have a category ✓</span>`;
+}
+let _impAt = -1;
+function _impNext(p) {
+  const left = _impRows(p).filter(i => document.getElementById(_IMP[p][0] + i).classList.contains('todo')); if (!left.length) return;
+  _impAt = left.find(i => i > _impAt) ?? left[0];
+  document.getElementById(_IMP[p][0] + _impAt).scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+// The rows as entries ready to save. What you picked by hand is remembered for next time.
+function _impCollect(p, dateFn) {
+  const cats = getAllCategories(), out = [];
+  _impRows(p).forEach(i => {
+    const sel = _impEl(p, 'cat', i), category = sel.value, description = _impEl(p, 'desc', i).value.trim(), amount = parseFloat(_impEl(p, 'amount', i).value);
+    if (!amount || amount <= 0) return;
+    if (sel.dataset.picked && description && !/^other/i.test(category)) setCategoryRule(description, category);
+    out.push({ id: genId(), type: _impEl(p, 'type', i).value, amount, date: dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), category, icon: cats.find(c => c.name === category)?.icon || '💳', description, createdAt: new Date().toISOString() });
+  });
+  return out;
 }
 
 function renderSmsResults() {
@@ -4632,32 +4686,11 @@ function renderSmsResults() {
   const wrap = document.getElementById('sms-results-wrap');
   if (!list || !wrap) return;
 
-  list.innerHTML = _smsResults.map((r, i) => `
-    <div id="sms-card-${i}" style="background:var(--card-bg);border:1px solid var(--glass-border);border-radius:12px;padding:12px;margin-bottom:10px;position:relative">
-      <button onclick="removeSmsResult(${i})" title="Remove" style="position:absolute;top:8px;right:10px;background:rgba(239,68,68,0.12);border:none;color:#ef4444;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:13px;line-height:1.6">✕</button>
-
-      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-bottom:8px;padding-right:36px">
-        <select class="form-input" id="sr-type-${i}" onchange="updateSmsSummary()" style="font-size:12px;padding:4px 8px">
-          <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>❤️ Expense</option>
-          <option value="income"  ${r.type === 'income'  ? 'selected' : ''}>💚 Income</option>
-        </select>
-        <input type="number" class="form-input" id="sr-amount-${i}" value="${r.amount}" step="0.01" min="0"
-          oninput="updateSmsSummary()" style="font-size:13px;font-weight:700;padding:4px 8px"/>
-        <input type="date" class="form-input" id="sr-date-${i}" value="${r.date}" style="font-size:12px;padding:4px 8px"/>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <select class="form-input" id="sr-cat-${i}" style="font-size:12px;padding:4px 8px">
-          ${_makeSrCatOptions(r.category)}
-        </select>
-        <input type="text" class="form-input" id="sr-desc-${i}" value="${esc(r.description)}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
-      </div>
-
-      ${r.balance !== null ? `<div style="font-size:11px;color:var(--text3);margin-top:6px">💰 Bal after: ${fmt(r.balance)}</div>` : ''}
-    </div>
-  `).join('');
+  list.innerHTML = _smsResults.map((r, i) => _impCard('sr', r, i, 'removeSmsResult', 'updateSmsSummary', r.balance !== null ? `<div style="font-size:12px;color:var(--text3);margin-top:6px">💰 Bal after: ${fmt(r.balance)}</div>` : '')).join('');
+  _lucideRefresh();
 
   wrap.style.display = '';
+  wrap.classList.add('imp-ready');
   updateSmsSummary();
 }
 
@@ -4679,6 +4712,7 @@ function updateSmsSummary() {
     count++;
   });
 
+  _impCount('sr');
   const el = document.getElementById('sms-summary');
   if (!el) return;
   if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
@@ -4699,23 +4733,7 @@ function showSmsStatus(msg, type) {
 }
 
 function saveAllParsedSms() {
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const toSave  = [];
-
-  _smsResults.forEach((r, i) => {
-    const card = document.getElementById(`sms-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-
-    const type     = document.getElementById(`sr-type-${i}`)?.value;
-    const amount   = parseFloat(document.getElementById(`sr-amount-${i}`)?.value);
-    const date     = document.getElementById(`sr-date-${i}`)?.value || today();
-    const category = document.getElementById(`sr-cat-${i}`)?.value;
-    const desc     = document.getElementById(`sr-desc-${i}`)?.value?.trim() || '';
-
-    if (!amount || amount <= 0) return;
-    const icon = allCats.find(c => c.name === category)?.icon || '💳';
-    toSave.push({ id: genId(), type, amount, date, category, icon, description: desc, createdAt: new Date().toISOString() });
-  });
+  const toSave = _impCollect('sr');
 
   if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
 
@@ -4823,35 +4841,8 @@ function parseBankSms(sms) {
   const balM = sms.match(/(?:avl\.?|available|bal\.?|balance)[^₹\d]*([\d,]+(?:\.\d{1,2})?)/i);
   if (balM) balance = parseFloat(balM[1].replace(/,/g,''));
 
-  const category = smsCategoryGuess(lo, description.toLowerCase(), type);
+  const category = (autoCategory(description, type) || autoCategory(sms, type) || { cat: autoCatName('', type) }).cat;   // the shop first, then the whole message
   return { type, amount, date, description, category, balance };
-}
-
-function smsCategoryGuess(lo, desc, type) {
-  const t = lo + ' ' + desc;
-  if (type === 'income') {
-    if (/salary|payroll|paycheck/.test(t))   return 'Salary';
-    if (/freelance|invoice/.test(t))          return 'Freelance';
-    if (/refund|cashback|reversal/.test(t))   return 'Other';
-    if (/interest|dividend/.test(t))          return 'Investment';
-    return 'Business';
-  }
-  if (/swiggy|zomato|foodpanda|restaurant|eat|dunzo|blinkit|biryani|pizza|burger|cafe|coffee/.test(t)) return 'Food';
-  if (/petrol|fuel|hpcl|iocl|bpcl|hp pump/.test(t))   return 'Fuel';
-  if (/uber|ola|rapido|metro|irctc|train|bus|cab|flight|airline|makemytrip|goibibo/.test(t))           return 'Transport';
-  if (/amazon|flipkart|myntra|meesho|ajio|nykaa|shopping|mall/.test(t))                               return 'Shopping';
-  if (/bigbasket|dmart|jiomart|grocer|vegetable|zepto|milkbasket/.test(t))                            return 'Groceries';
-  if (/emi|home loan|car loan|personal loan/.test(t))                                                 return 'EMI';
-  if (/insurance|lic|term plan|health plan/.test(t))                                                  return 'Insurance';
-  if (/electricity|broadband|internet|jio|airtel|bsnl|vodafone|recharge|utility|wifi/.test(t))        return 'Bills';
-  if (/hospital|doctor|medicine|pharmacy|apollo|medplus|diagnostic/.test(t))                          return 'Health';
-  if (/netflix|hotstar|spotify|prime video|youtube premium|subscription|ott/.test(t))                 return 'Entertainment';
-  if (/school|college|course|udemy|fee|education/.test(t))                                            return 'Education';
-  if (/hotel|resort|airbnb|holiday|trip|tour/.test(t))                                               return 'Travel';
-  if (/rent|landlord|maintenance|society fee/.test(t))                                               return 'Rent';
-  if (/mutual fund|sip|zerodha|groww|stock|share|demat/.test(t))                                     return 'Investment';
-  if (/gift|present/.test(t))                                                                        return 'Gifts';
-  return 'Other';
 }
 
 // ===== INVESTMENTS PAGE =====
@@ -7684,11 +7675,10 @@ function openCsvImport() {
     </div>
 
     <div id="csv-results-wrap" style="display:none">
-      <div style="height:1px;background:var(--glass-border);margin-bottom:14px"></div>
-      <p style="font-size:11px;font-weight:700;color:#00c9a7;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Detected transactions — edit if needed</p>
-      <div id="csv-results-list" style="max-height:45vh;overflow-y:auto;padding-right:2px"></div>
-      <div id="csv-summary" style="margin:12px 0;padding:10px 14px;border-radius:10px;background:rgba(0,201,167,0.08);border:1px solid rgba(0,201,167,0.2);font-size:13px;font-weight:600"></div>
-      <button class="btn-primary" onclick="saveAllCsvTx()" style="width:100%;background:linear-gradient(135deg,#00c9a7,#0acf83);padding:12px">💾 Save All Transactions</button>
+      <div id="csv-sorted" class="imp-sorted"></div>
+      <div id="csv-results-list" class="imp-list"></div>
+      <div class="imp-foot"><div id="csv-summary"></div>
+        <button class="btn-primary" onclick="saveAllCsvTx()">Save all</button></div>
     </div>`);
 }
 
@@ -7777,33 +7767,35 @@ function parseSheetRows(rows) {
     for (const di of descIdxs) { const v = cell(di); if (v) { description = v; break; } }
     if (!description) description = type === 'income' ? 'Credit' : 'Debit';
     const date = iDate >= 0 ? _parseCsvDate(cell(iDate)) : today();
-    const lo = description.toLowerCase();
-    // Remembered rule wins, then the file's Category column, then a guess
-    const category = getCategoryRule(description) || _matchImportCategory(cell(iCat)) || smsCategoryGuess(lo, lo, type);
+    const category = _importCategory(description, type, cell(iCat));
+    description = _bankRowName(description);
     out.push({ type, amount, date: date || today(), description, category });
   }
   return out;
 }
 
-// Map an imported category string to one of the app's categories (or null to guess).
-function _matchImportCategory(raw) {
-  if (!raw) return null;
-  const c = raw.toLowerCase().trim();
-  const cats = (typeof CATEGORIES !== 'undefined') ? CATEGORIES : [];
-  const exact = cats.find(x => x.name.toLowerCase() === c);
+// A bank's long text → the name in it: "UPI-KFC-KFC.PAYU@HDFCBANK-HDFC0000499-5123…" → "KFC",
+// "POS 4160XXXX1234 RELIANCE TRENDS" → "RELIANCE TRENDS". Anything else stays as it is.
+function _bankRowName(raw) {
+  raw = String(raw || '').trim();
+  if (!/^\W*(to |by )?(upi|neft|imps|rtgs|pos|ach|nach|ecom|transfer|bil|inb|mmt|atw|vps|ips)\b/i.test(raw)) return raw;
+  const upi = raw.search(/\bupi\b/i), parts = (upi >= 0 ? raw.slice(upi + 3).split(/\/|-(?=\S)/) : [raw]).filter(x => !/@/.test(x) || upi < 0);
+  const part = parts.find(x => _acKey(x).length > 1), keep = new Set(_acKey(part).split(' '));
+  return (part || '').split(/[^\p{L}\p{M}\p{N}]+/u).filter(w => keep.has(w.toLowerCase())).join(' ') || raw;
+}
+// Category of an imported row: what you taught the app, then the file's own Category column, then the shop / word list
+function _importCategory(desc, type, fileCat) {
+  const g = autoCategory(_bankRowName(desc), type) || autoCategory(desc, type);
+  return (g && g.by === 'you' && g.cat) || _matchImportCategory(fileCat, type) || (g ? g.cat : autoCatName('', type));
+}
+// A category written in the file → one of the app's categories (yours too), or null
+function _matchImportCategory(raw, type) {
+  const c = String(raw || '').toLowerCase().trim(); if (!c || /^(other|misc)/.test(c)) return null;
+  const cats = getAllCategories().filter(x => x.type === 'both' || x.type === type), exact = cats.find(x => x.name.toLowerCase() === c);
   if (exact) return exact.name;
-  const syn = {
-    gas: 'Fuel', petrol: 'Fuel', diesel: 'Fuel',
-    drinks: 'Food', tea: 'Food', coffee: 'Food', juice: 'Food', restaurant: 'Food', dining: 'Food', snacks: 'Food',
-    grocery: 'Groceries', groceries: 'Groceries',
-    movie: 'Entertainment', movies: 'Entertainment', games: 'Entertainment',
-    rent: 'Rent', salary: 'Salary', medical: 'Health', medicine: 'Health', hospital: 'Health',
-    transport: 'Transport', taxi: 'Transport', uber: 'Transport', ola: 'Transport', bus: 'Transport', train: 'Transport',
-    shopping: 'Shopping', bill: 'Bills', bills: 'Bills', recharge: 'Bills', electricity: 'Utilities', water: 'Utilities'
-  };
-  if (syn[c]) return syn[c];
-  // If it matches a category name loosely, use it
-  const loose = cats.find(x => c.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(c));
+  if (c === 'gas' && type === 'expense') return 'Fuel';
+  const g = autoCategory(c, type); if (g) return g.cat;
+  const loose = c.length > 2 && cats.find(x => c.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(c));
   return loose ? loose.name : null;
 }
 
@@ -7902,9 +7894,8 @@ function parseCsvText(text) {
 
     if (!amount || amount <= 0) return;
     if (!description) description = type === 'income' ? 'Credit' : 'Debit';
-    const lo = description.toLowerCase();
-    const category = getCategoryRule(description) || smsCategoryGuess(lo, lo, type);
-    results.push({ type, amount, date: date || today(), description, category });
+    const catIdx = headers.findIndex(h => h.includes('category'));
+    results.push({ type, amount, date: date || today(), description: _bankRowName(description), category: _importCategory(description, type, catIdx >= 0 ? cell(catIdx) : '') });
   });
 
   return results;
@@ -7955,24 +7946,10 @@ function renderCsvResults() {
   const list = document.getElementById('csv-results-list');
   const wrap = document.getElementById('csv-results-wrap');
   if (!list || !wrap) return;
-  list.innerHTML = _csvResults.map((r, i) => `
-    <div id="csv-card-${i}" style="background:var(--card-bg);border:1px solid var(--glass-border);border-radius:12px;padding:12px;margin-bottom:10px;position:relative">
-      <button onclick="removeCsvResult(${i})" title="Remove" style="position:absolute;top:8px;right:10px;background:rgba(239,68,68,0.12);border:none;color:#ef4444;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:13px;line-height:1.6">✕</button>
-      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-bottom:8px;padding-right:36px">
-        <select class="form-input" id="cv-type-${i}" onchange="updateCsvSummary()" style="font-size:12px;padding:4px 8px">
-          <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>❤️ Expense</option>
-          <option value="income"  ${r.type === 'income'  ? 'selected' : ''}>💚 Income</option>
-        </select>
-        <input type="number" class="form-input" id="cv-amount-${i}" value="${r.amount}" step="0.01" min="0"
-          oninput="updateCsvSummary()" style="font-size:13px;font-weight:700;padding:4px 8px"/>
-        <input type="date" class="form-input" id="cv-date-${i}" value="${r.date}" style="font-size:12px;padding:4px 8px"/>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <select class="form-input" id="cv-cat-${i}" style="font-size:12px;padding:4px 8px">${_makeSrCatOptions(r.category)}</select>
-        <input type="text" class="form-input" id="cv-desc-${i}" value="${(r.description||'').replace(/"/g,'&quot;')}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
-      </div>
-    </div>`).join('');
+  list.innerHTML = _csvResults.map((r, i) => _impCard('cv', r, i, 'removeCsvResult', 'updateCsvSummary')).join('');
+  _lucideRefresh();
   wrap.style.display = '';
+  wrap.classList.add('imp-ready');
   updateCsvSummary();
 }
 
@@ -7992,6 +7969,7 @@ function updateCsvSummary() {
     if (type === 'expense') totalExpense += amount; else totalIncome += amount;
     count++;
   });
+  _impCount('cv');
   const el = document.getElementById('csv-summary');
   if (!el) return;
   if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
@@ -8002,20 +7980,7 @@ function updateCsvSummary() {
 }
 
 function saveAllCsvTx() {
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const toSave  = [];
-  _csvResults.forEach((_, i) => {
-    const card = document.getElementById(`csv-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-    const type     = document.getElementById(`cv-type-${i}`)?.value;
-    const amount   = parseFloat(document.getElementById(`cv-amount-${i}`)?.value);
-    const date     = document.getElementById(`cv-date-${i}`)?.value || today();
-    const category = document.getElementById(`cv-cat-${i}`)?.value;
-    const desc     = document.getElementById(`cv-desc-${i}`)?.value?.trim() || '';
-    if (!amount || amount <= 0) return;
-    const icon = allCats.find(c => c.name === category)?.icon || '💳';
-    toSave.push({ id: genId(), type, amount, date, category, icon, description: desc, createdAt: new Date().toISOString() });
-  });
+  const toSave = _impCollect('cv');
   if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -8054,9 +8019,6 @@ function openBulkEntry() {
 
 function addBulkRow() {
   const i = _bulkRows++;
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const catOpts = allCats.map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
-  const date = document.getElementById('bulk-date')?.value || today();
   const wrap = document.getElementById('bulk-rows-wrap');
   if (!wrap) return;
   const div = document.createElement('div');
@@ -8065,7 +8027,7 @@ function addBulkRow() {
   div.innerHTML = `
     <button onclick="removeBulkRow(${i})" title="Remove" style="position:absolute;top:8px;right:10px;background:rgba(239,68,68,0.12);border:none;color:#ef4444;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:13px;line-height:1.6">✕</button>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px;margin-bottom:8px;padding-right:44px">
-      <select class="form-input" id="br-type-${i}" oninput="updateBulkSummary()" style="font-size:12px;padding:4px 8px">
+      <select class="form-input" id="br-type-${i}" onchange="_impGuess('br',${i});updateBulkSummary()" style="font-size:12px;padding:4px 8px">
         <option value="expense">❤️ Expense</option>
         <option value="income">💚 Income</option>
       </select>
@@ -8073,8 +8035,8 @@ function addBulkRow() {
         oninput="updateBulkSummary()" style="font-size:13px;font-weight:700;padding:4px 8px"/>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <select class="form-input" id="br-cat-${i}" style="font-size:12px;padding:4px 8px">${catOpts}</select>
-      <input type="text" class="form-input" id="br-desc-${i}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
+      <input type="text" class="form-input" id="br-desc-${i}" placeholder="What for? e.g. KFC" oninput="_impGuess('br',${i})" style="font-size:12px;padding:4px 8px"/>
+      <select class="form-input" id="br-cat-${i}" onchange="_impPick('br',${i})" style="font-size:12px;padding:4px 8px">${_makeSrCatOptions('', 'expense')}</select>
     </div>`;
   wrap.appendChild(div);
 }
@@ -8112,19 +8074,7 @@ function updateBulkSummary() {
 
 function saveBulkEntries() {
   const date = document.getElementById('bulk-date')?.value || today();
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const toSave  = [];
-  for (let i = 0; i < _bulkRows; i++) {
-    const row = document.getElementById(`bulk-row-${i}`);
-    if (!row || row.style.display === 'none') continue;
-    const type     = document.getElementById(`br-type-${i}`)?.value;
-    const amount   = parseFloat(document.getElementById(`br-amount-${i}`)?.value);
-    const category = document.getElementById(`br-cat-${i}`)?.value;
-    const desc     = document.getElementById(`br-desc-${i}`)?.value?.trim() || '';
-    if (!amount || amount <= 0) continue;
-    const icon = allCats.find(c => c.name === category)?.icon || '💳';
-    toSave.push({ id: genId(), type, amount, date, category, icon, description: desc, createdAt: new Date().toISOString() });
-  }
+  const toSave = _impCollect('br', () => date);
   if (!toSave.length) { toast('Add at least one valid amount', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -8230,9 +8180,7 @@ function _parseStatementText(text) {
       type = (lo.includes('paid') || lo.includes('sent') || lo.includes('to ')) ? 'expense' : 'income';
     }
 
-    const lo = description.toLowerCase();
-    const category = smsCategoryGuess(lo, lo, type);
-    results.push({ type, amount: amt, date, description, category });
+    results.push({ type, amount: amt, date, description, category: autoCatName(description, type) });
   });
 
   // Deduplicate by amount+date+description
@@ -8255,7 +8203,7 @@ let _pdfResults = [];
 function openPdfImport() {
   if (window.loadLib) loadLib('pdf').catch(() => {});
   _pdfResults = [];
-  openModal('📑 Import PDF Statement', `
+  openModal('📑 Import PDF', `
     <div style="padding:10px 14px;border-radius:10px;background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.6">
       Upload a PDF bank statement from <strong>GPay, PhonePe, SBI, HDFC, ICICI, Axis</strong> or any bank.<br>
       Text is extracted from the PDF and auto-parsed for transactions.
@@ -8281,11 +8229,10 @@ function openPdfImport() {
     </div>
 
     <div id="pdf-results-wrap" style="display:none">
-      <div style="height:1px;background:var(--glass-border);margin-bottom:14px"></div>
-      <p style="font-size:11px;font-weight:700;color:#00c9a7;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Detected transactions — edit if needed</p>
-      <div id="pdf-results-list" style="max-height:45vh;overflow-y:auto;padding-right:2px"></div>
-      <div id="pdf-summary" style="margin:12px 0;padding:10px 14px;border-radius:10px;background:rgba(0,201,167,0.08);border:1px solid rgba(0,201,167,0.2);font-size:13px;font-weight:600"></div>
-      <button class="btn-primary" onclick="saveAllPdfTx()" style="width:100%;background:linear-gradient(135deg,#00c9a7,#0acf83);padding:12px">💾 Save All Transactions</button>
+      <div id="pdf-sorted" class="imp-sorted"></div>
+      <div id="pdf-results-list" class="imp-list"></div>
+      <div class="imp-foot"><div id="pdf-summary"></div>
+        <button class="btn-primary" onclick="saveAllPdfTx()">Save all</button></div>
     </div>`);
 }
 
@@ -8398,65 +8345,54 @@ async function handlePdfFileSelect(input) {
 
 
 function _parsePdfAsTable(text) {
-  // Many bank statement PDFs have tabular rows like:
-  // "05/01/2025  UPI-Swiggy  350.00  Cr  12,500.00"
-  // or "05 Jan 2025  NEFT to John  1000.00  Dr  11,500.00"
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
-  const results = [];
-
+  // Bank statement rows: a date first (maybe a serial number before it), the name, then the money columns:
+  // "05/01/2025 UPI-Swiggy 350.00 Dr 12,500.00", "1 05/12/2026 05/12/2026 UPI/KFC 412.50 0.00 11,587.50"
+  const DATE = '\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{1,2}[ -][A-Za-z]{3,9}[ ,-]+\\d{2,4}|\\d{4}-\\d{2}-\\d{2}';
+  const START = new RegExp(`^(?:\\d{1,4}\\s+)?(${DATE})\\s+(?:(?:${DATE})\\s+)?(.+)$`), MONEY = /(?:^|\s)(\d[\d,]*\.\d{2})(?=\s|$|\()/g;
   const MONTHS = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
 
   function tryParseDate(s) {
-    let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (m) { const yr = m[3].length===2?'20'+m[3]:m[3]; return `${yr}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
-    m = s.match(/^(\d{1,2})[\s\-]([a-zA-Z]{3,})[\s\-](\d{2,4})$/);
-    if (m) { const mo = MONTHS[m[2].toLowerCase().slice(0,3)]; if (mo) { const yr = m[3].length===2?'20'+m[3]:m[3]; return `${yr}-${mo}-${m[1].padStart(2,'0')}`; } }
-    m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (m) return s;
-    return null;
+    s = s.trim().replace(/[ ,-]+/g, '-').replace(/[/.]/g, '-');
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return s;
+    m = s.match(/^(\d{1,2})-(\d{1,2}|[a-zA-Z]{3,9})-(\d{2,4})$/); if (!m) return null;
+    const mo = MONTHS[m[2].toLowerCase().slice(0, 3)] || (/^\d/.test(m[2]) && +m[2] <= 12 ? m[2].padStart(2, '0') : null);
+    return mo ? `${m[3].length === 2 ? '20' + m[3] : m[3]}-${mo}-${m[1].padStart(2, '0')}` : null;
   }
 
+  // A narrow date column breaks the date: "1 Dec 1 Dec TO TRANSFER…" and "2026 2026 UPI/DR/…" in the next line
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length - 1; i++) {
+    const d = lines[i].match(/^(\d{1,2} [A-Za-z]{3,9}) (?!\d{4}\b)(?:\d{1,2} [A-Za-z]{3,9} (?!\d{4}\b))?/), y = lines[i + 1].match(/^(20\d{2})(?: 20\d{2})?(?: |$)/);
+    if (d && y) { lines[i] = `${d[1]} ${y[1]} ${lines[i].slice(d[0].length)}`; lines[i + 1] = lines[i + 1].slice(y[0].length); }
+  }
+  const rows = []; let more = 0;
   lines.forEach(line => {
-    // Must contain a number that looks like a rupee amount
-    if (!/[\d,]+\.\d{2}/.test(line)) return;
-
-    // Try to find a date token at the start of the line
-    const tokens = line.split(/\s{2,}|\t/); // split on 2+ spaces or tab (column separator)
-    if (tokens.length < 3) return;
-
-    const date = tryParseDate(tokens[0].trim());
-    if (!date) return;
-
-    // Last token with decimal = balance, second-last or earlier = amount
-    const numTokens = tokens.map(t => ({ t, v: parseFloat(t.replace(/,/g,'')) }))
-                            .filter(x => !isNaN(x.v) && x.v > 0 && /\d+\.\d{2}/.test(x.t));
-    if (numTokens.length < 1) return;
-
-    // Description = middle tokens (skip date, skip trailing numbers)
-    const descTokens = tokens.slice(1, tokens.length - numTokens.length);
-    const description = descTokens.join(' ').replace(/\s+/g, ' ').trim();
-    if (!description || description.length < 2) return;
-
-    // Type: look for Dr/Cr marker
-    const lineLo = line.toLowerCase();
-    let type = null;
-    if (/\bdr\b|debit|withdrawal|paid/.test(lineLo)) type = 'expense';
-    else if (/\bcr\b|credit|deposit|received/.test(lineLo)) type = 'income';
-    if (!type) type = smsCategoryGuess(lineLo, description.toLowerCase(), null) === 'Salary' ? 'income' : 'expense';
-
-    // Amount = first numeric token after description (not balance)
-    const amount = numTokens[0].v;
-    if (!amount || amount <= 0) return;
-
-    const lo = description.toLowerCase();
-    const category = smsCategoryGuess(lo, lo, type);
-    results.push({ type, amount, date, description, category });
+    const m = line.match(START), date = m && tryParseDate(m[1]), nums = date ? [...m[2].matchAll(MONEY)] : [];
+    if (nums.length) {
+      const tail = m[2].slice(nums[0].index), name = m[2].slice(0, nums[0].index).replace(new RegExp(`(?<! to)\\s(?:${DATE})$`), '').trim();
+      const vals = nums.map(x => parseFloat(x[1].replace(/,/g, ''))), bal = vals.length > 1 ? vals.pop() : null;
+      const mark = tail.match(/\d\s*\(?(dr|cr)\b/i);
+      if (name.length > 1 && vals.some(v => v > 0)) { rows.push({ date, name, vals, bal, amount: vals.find(v => v > 0), mark: mark && mark[1].toLowerCase() }); more = 3; }
+    } else if (!date && more && !MONEY.test(line) && !/^(page|statement|opening|closing|total|date\b|s ?no|txn)/i.test(line)) { rows[rows.length - 1].name += ' ' + line; more--; }   // the name goes on in the next line
+    else more = 0;
+    MONEY.lastIndex = 0;
+  });
+  // Money in or out: the balance tells it best (lists run old → new or new → old)
+  const near = (a, b) => Math.abs(a - b) < 0.02, moves = step => rows.map((r, i) => { const o = rows[i + step]; return r.bal != null && o && o.bal != null && near(Math.abs(r.bal - o.bal), r.amount) ? r.bal - o.bal : 0; });
+  const up = moves(-1), down = moves(1), move = up.filter(Boolean).length >= down.filter(Boolean).length ? up : down;
+  const results = rows.map((r, i) => {
+    let type = move[i] ? (move[i] > 0 ? 'income' : 'expense') : r.mark ? (r.mark === 'cr' ? 'income' : 'expense')
+      : r.vals.length > 1 ? (r.vals[0] > 0 ? 'expense' : 'income') : null;   // "withdrawal, deposit" with 0.00 in one of them
+    if (!type) type = /(^|[^a-z])(cr|credit|deposit|received|salary|refund|int\.? ?pd|by transfer)([^a-z]|$)/i.test(r.name) ? 'income' : 'expense';
+    const description = _bankRowName(r.name).slice(0, 90);
+    return { type, amount: r.amount, date: r.date, description, category: (autoCategory(description, type) || autoCategory(r.name, type) || { cat: autoCatName('', type) }).cat, _k: r.bal };
   });
 
-  // Deduplicate
+  // The same row twice (a page header repeats it)
   const seen = new Set();
   return results.filter(r => {
-    const key = `${r.amount}|${r.date}|${r.description}`;
+    const key = `${r.amount}|${r.date}|${r.description}|${r._k}`;
+    delete r._k;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -8540,8 +8476,8 @@ function _parseUpiStatementPdf(text) {
     }
     if (!date) date = today();
 
-    const lo = merchant.toLowerCase();
-    const category = smsCategoryGuess(lo, lo, type);
+    // "Mobile recharged 98…", "FASTag Recharge for …": the action says what it was
+    const category = (autoCategory(merchant, type) || autoCategory(action + ' ' + merchant, type) || { cat: autoCatName('', type) }).cat;
 
     // Use Transaction ID (if present in next few lines) as a stable dedupe key
     let txId = null;
@@ -8568,28 +8504,13 @@ function renderPdfResults() {
   const list = document.getElementById('pdf-results-list');
   const wrap = document.getElementById('pdf-results-wrap');
   if (!list || !wrap) return;
-  list.innerHTML = _pdfResults.map((r, i) => `
-    <div id="pdf-card-${i}" style="background:var(--card-bg);border:1px solid var(--glass-border);border-radius:12px;padding:12px;margin-bottom:10px;position:relative">
-      <button onclick="removePdfResult(${i})" title="Remove" style="position:absolute;top:8px;right:10px;background:rgba(239,68,68,0.12);border:none;color:#ef4444;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:13px;line-height:1.6">✕</button>
-      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-bottom:8px;padding-right:36px">
-        <select class="form-input" id="pf-type-${i}" onchange="updatePdfSummary()" style="font-size:12px;padding:4px 8px">
-          <option value="expense" ${r.type==='expense'?'selected':''}>❤️ Expense</option>
-          <option value="income"  ${r.type==='income' ?'selected':''}>💚 Income</option>
-        </select>
-        <input type="number" class="form-input" id="pf-amount-${i}" value="${r.amount}" step="0.01" min="0"
-          oninput="updatePdfSummary()" style="font-size:13px;font-weight:700;padding:4px 8px"/>
-        <input type="date" class="form-input" id="pf-date-${i}" value="${r.date}" style="font-size:12px;padding:4px 8px"/>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <select class="form-input" id="pf-cat-${i}" style="font-size:12px;padding:4px 8px">${_makeSrCatOptions(r.category)}</select>
-        <input type="text" class="form-input" id="pf-desc-${i}" value="${(r.description||'').replace(/"/g,'&quot;')}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
-      </div>
-      ${r.suspect ? `<div id="pf-warn-${i}" style="margin-top:8px;display:flex;align-items:center;gap:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:6px 10px;font-size:11.5px;color:var(--text2)">
+  list.innerHTML = _pdfResults.map((r, i) => _impCard('pf', r, i, 'removePdfResult', 'updatePdfSummary', r.suspect ? `<div id="pf-warn-${i}" style="margin-top:8px;display:flex;align-items:center;gap:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text2)">
         <span style="flex:1">⚠️ The ₹ sign may have been read as a digit. Did you mean <b style="color:var(--text)">${fmt(r.altAmount)}</b>?</span>
-        <button onclick="fixPdfAmount(${i}, ${r.altAmount})" style="background:#f59e0b;border:none;color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">Use ${fmt(r.altAmount)}</button>
-      </div>` : ''}
-    </div>`).join('');
+        <button onclick="fixPdfAmount(${i}, ${r.altAmount})" style="background:#f59e0b;border:none;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Use ${fmt(r.altAmount)}</button>
+      </div>` : '')).join('');
+  _lucideRefresh();
   wrap.style.display = '';
+  wrap.classList.add('imp-ready');
   _renderPdfDateFilter();
   updatePdfSummary();
 }
@@ -8612,11 +8533,11 @@ function _renderPdfDateFilter() {
     <div style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.2);border-radius:10px;padding:10px 12px;margin-bottom:12px">
       <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px">📅 Import only this date range</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-        <input type="date" id="pdf-df-from" value="${curFrom}" min="${minD}" max="${maxD}" onchange="applyPdfDateFilter()" class="form-input" style="flex:1;font-size:12px;padding:6px 8px"/>
+        <input type="date" id="pdf-df-from" value="${curFrom}" min="${minD}" max="${maxD}" onchange="applyPdfDateFilter()" class="form-input" style="flex:1;min-width:0;font-size:12px;padding:6px 8px"/>
         <span style="font-size:12px;color:var(--text3)">to</span>
-        <input type="date" id="pdf-df-to" value="${curTo}" min="${minD}" max="${maxD}" onchange="applyPdfDateFilter()" class="form-input" style="flex:1;font-size:12px;padding:6px 8px"/>
+        <input type="date" id="pdf-df-to" value="${curTo}" min="${minD}" max="${maxD}" onchange="applyPdfDateFilter()" class="form-input" style="flex:1;min-width:0;font-size:12px;padding:6px 8px"/>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(3, 'Last 3 days')}${chip(7, '7 days')}${chip(30, '30 days')}${chip(0, 'All')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chip(3, '3 days')}${chip(7, '7 days')}${chip(30, '30 days')}${chip(0, 'All')}</div>
     </div>`;
 }
 
@@ -8680,6 +8601,7 @@ function updatePdfSummary() {
     if (type === 'expense') totalExpense += amount; else totalIncome += amount;
     count++;
   });
+  _impCount('pf');
   const el = document.getElementById('pdf-summary');
   if (!el) return;
   if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
@@ -8690,20 +8612,7 @@ function updatePdfSummary() {
 }
 
 function saveAllPdfTx() {
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const toSave  = [];
-  _pdfResults.forEach((_, i) => {
-    const card = document.getElementById(`pdf-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-    const type     = document.getElementById(`pf-type-${i}`)?.value;
-    const amount   = parseFloat(document.getElementById(`pf-amount-${i}`)?.value);
-    const date     = document.getElementById(`pf-date-${i}`)?.value || today();
-    const category = document.getElementById(`pf-cat-${i}`)?.value;
-    const desc     = document.getElementById(`pf-desc-${i}`)?.value?.trim() || '';
-    if (!amount || amount <= 0) return;
-    const icon = allCats.find(c => c.name === category)?.icon || '💳';
-    toSave.push({ id: genId(), type, amount, date, category, icon, description: desc, createdAt: new Date().toISOString() });
-  });
+  const toSave = _impCollect('pf');
   if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));

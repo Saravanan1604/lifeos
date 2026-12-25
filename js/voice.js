@@ -710,8 +710,7 @@ function _stripToName(text, extraWords) {
 
 // Match a spoken phrase to a real CATEGORIES entry (EN/TA/HI). Returns the cat or null.
 function _matchCategory(text) {
-  const cats = (typeof CATEGORIES !== 'undefined') ? CATEGORIES : [];
-  for (const c of cats) {
+  for (const c of getAllCategories()) {
     const names = [c.name.toLowerCase()];
     const tr = I18N[c.name];
     if (tr) { if (tr.ta) names.push(tr.ta.toLowerCase()); if (tr.hi) names.push(tr.hi.toLowerCase()); }
@@ -895,17 +894,11 @@ function parseTransactionCommand(text) {
   const isIncome = /(income|salary|earned|credit|received|வருமான|சம்பள|आय|कमाई|वेतन|जमा|मिला)/i.test(text);
   const type = isIncome ? 'income' : 'expense';
 
-  // Category: match against real CATEGORIES (English name or its translation)
-  const cats = (typeof CATEGORIES !== 'undefined') ? CATEGORIES : [];
-  let matched = null;
-  for (const c of cats) {
-    const names = [c.name.toLowerCase()];
-    const tr = I18N[c.name];
-    if (tr) { if (tr.ta) names.push(tr.ta.toLowerCase()); if (tr.hi) names.push(tr.hi.toLowerCase()); }
-    if (names.some(n => text.includes(n))) { matched = c; break; }
-  }
-  // Sensible defaults if no category spoken
-  if (!matched) matched = cats.find(c => c.name === (isIncome ? 'Salary' : 'Other')) || { name: 'Other', icon: '📦' };
+  // Category: a category said by name (English / Tamil / Hindi), else what the words mean ("kfc", "petrol")
+  const fits = c => c && (c.type === 'both' || c.type === type) && !/^other/i.test(c.name);
+  let matched = _matchCategory(text); if (!fits(matched)) matched = null;
+  const g = autoCategory(textNoDate.replace(/\b(transaction|expense|income|spend|spent|paid|pay|add|log|record|rupees?|rs)\b/gi, ' '), type);
+  if (!matched || (g && g.by === 'you')) matched = getAllCategories().find(c => c.name === (g ? g.cat : autoCatName('', type))) || { name: 'Other', icon: '📦' };
 
   // Description: text after "for" / "on", cleaned of the matched date,
   // the category name, and trailing punctuation. Blank if it adds nothing.

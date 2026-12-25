@@ -252,30 +252,15 @@ function _asProjection(F) {
   return { daily, spend, net, remainingSpend, topCat: top ? top[0] : null };
 }
 
-function _asGuessCategory(what) {
-  const w = (what || '').toLowerCase().trim();
-  const cats = typeof getAllCategories === 'function' ? getAllCategories().filter(c => c.type !== 'income') : [];
-  if (w) {
-    const rule = typeof getCategoryRule === 'function' ? getCategoryRule(w) : null;
-    if (rule) return rule;
-    const direct = cats.find(c => w.includes(c.name.toLowerCase()));
-    if (direct) return direct.name;
-    const map = [[/petrol|diesel|fuel|bunk/, 'Fuel'], [/swiggy|zomato|food|lunch|dinner|breakfast|tea|coffee|biryani|hotel|restaurant|snack/, 'Food'],
-      [/grocer|vegetable|milk|rice|kirana|supermarket/, 'Groceries'], [/uber|ola|auto|bus|train|metro|cab|taxi|rapido/, 'Transport'],
-      [/amazon|flipkart|myntra|shopping|dress|shirt|shoe/, 'Shopping'], [/rent/, 'Rent'], [/emi|loan/, 'EMI'],
-      [/electric|eb bill|water|gas|recharge|wifi|internet|mobile|bill/, 'Bills'], [/doctor|medicine|hospital|pharmacy|medical/, 'Health'],
-      [/movie|netflix|prime|hotstar|game/, 'Entertainment'], [/gift/, 'Gifts'], [/school|college|fees|course|book/, 'Education'], [/trip|travel|flight|ticket/, 'Travel']];
-    for (const [re, name] of map) if (re.test(w) && cats.some(c => c.name === name)) return name;
-  }
-  return cats.some(c => c.name === 'Other') ? 'Other' : (cats[0] ? cats[0].name : 'Other');
-}
+function _asGuessCategory(what) { return autoCatName(what, 'expense'); }
 
 function assistantPrepareTx(amount, cat, note, yesterday) {
   if (typeof openTxPad !== 'function') return;
   openTxPad('expense');
   _pad.expr = String(amount);
-  _pad.category = cat;
   _pad.notes = note || '';
+  _pad.auto = autoCategory(_pad.notes, 'expense');
+  _pad.category = cat;
   if (yesterday) { const d = new Date(); d.setDate(d.getDate() - 1); _pad.date = _ymdLocal(d); }
   renderTxPad();
   toast('Check the details, then tap Save', 'info');

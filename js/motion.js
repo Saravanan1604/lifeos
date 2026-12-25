@@ -53,7 +53,8 @@ function padRecentHtml() {
 }
 function padUseRecent(id) {
   const t = (STATE.transactions || []).find(x => x.id === id); if (!t || !_pad) return;
-  Object.assign(_pad, { expr: String(t.amount), category: t.category, notes: t.description, subcategory: t.subcategory || '', tag: t.tag || '', source: t.source || _pad.source });
+  Object.assign(_pad, { expr: String(t.amount), category: t.category, notes: t.description, subcategory: t.subcategory || '', tag: t.tag || '', source: t.source || _pad.source, picked: /^other/i.test(t.category || 'Other') ? '' : 'recent' });
+  _pad.auto = _pad.picked ? null : autoCategory(_pad.notes, _pad.type); if (_pad.auto) _pad.category = _pad.auto.cat;
   if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) {} }
   renderTxPad();
 }

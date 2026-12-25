@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 752;
+const APP_BUILD = 753;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -270,7 +270,7 @@ const LIVE_SYNC_KEYS = [
 // newest edit wins (STATE.valueEdits). The number says how many levels deep the values are.
 const LIVE_SYNC_MAPS = { habitLogs: 2, alertState: 2, categoryRules: 1, tagBudgets: 1, customPageLayouts: 1, settings: 1 };
 // Settings about you and your money. The look (theme, text size, motion…) stays per device.
-const SYNC_SETTINGS = ['name', 'currency', 'defaultAccount', 'carryForward', 'carryFrom', 'dailyCap', 'groceryWeek', 'trackEatOut', 'lowBalance', 'smart', 'mrPins', 'dcIgnore', 'typeCheckIgnore'];
+const SYNC_SETTINGS = ['name', 'currency', 'defaultAccount', 'carryForward', 'carryFrom', 'dailyCap', 'groceryWeek', 'trackEatOut', 'lowBalance', 'smart', 'mrPins', 'dcIgnore', 'typeCheckIgnore', 'rulesClean'];
 const _SV = '\u001f';   // between the parts of a path: 'habitLogs␟habit␟day'
 function _syncValues(st) {
   const out = new Map();

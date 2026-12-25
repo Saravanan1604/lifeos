@@ -17130,3 +17130,29 @@ html.is-app .lm-form input[type=number] { min-height: 44px; border-radius: 12px;
 html.is-app .lm-form small { color: var(--cx-mute); font-size: 12px; margin-top: -2px; }
 html.is-app .lm-form .lm-chk { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
 html.is-app .lm-form .btn { min-height: 44px; margin-top: 6px; }
+
+/* ── build 753 — automatic category: note first on the add screen, "Auto" mark, bigger review rows ── */
+html.is-app body:not(#_cx):not(#_cy) .px-note { cursor: text; gap: 8px; padding-right: 8px; }
+html.is-app body:not(#_cx):not(#_cy) .px-note .px-ic { margin-right: 4px; }
+html.is-app body:not(#_cx):not(#_cy) .px-note textarea { flex: 1; min-width: 0; height: 24px; min-height: 0 !important; border: none !important; outline: none; background: transparent !important; box-shadow: none !important; resize: none; padding: 0 !important; margin: 0; color: var(--cx-ink); font-size: 16px; line-height: 24px; font-weight: 600; overflow-x: hidden; }
+html.is-app body:not(#_cx):not(#_cy) .px-note textarea::placeholder { color: var(--cx-ink2); font-weight: 500; opacity: 1; }
+html.is-app body:not(#_cx):not(#_cy) .px-note button { width: 40px; height: 40px; min-height: 0 !important; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--cx-line); background: var(--cx-chip); color: var(--cx-pri-tx, var(--cx-pri)); display: flex; align-items: center; justify-content: center; padding: 0; }
+html.is-app body:not(#_cx):not(#_cy) .px-note button.mic { background: var(--cx-pri); border-color: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .px-note button svg { width: 18px; height: 18px; }
+html.is-app body:not(#_cx):not(#_cy) .px-auto { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--cx-inc) 14%, transparent); color: var(--cx-inc); margin: 0; flex-shrink: 0; }
+html.is-app body:not(#_cx):not(#_cy) #pad-cat em { color: var(--cx-warn, #b45309); font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .pad-cats button.cur { outline: 2px solid var(--cx-pri); outline-offset: -2px; }
+html.is-app body:not(#_cx):not(#_cy) .imp-list { max-height: none; overflow: visible; padding: 0; }
+html.is-app body:not(#_cx):not(#_cy) .imp { background: var(--cx-card); border: 1px solid var(--cx-line); border-radius: 18px; padding: 12px; margin-bottom: 10px; box-shadow: var(--cx-shadow); }
+html.is-app body:not(#_cx):not(#_cy) .imp .form-input { min-height: 44px !important; margin: 0; border-radius: 12px; font-size: 14.5px !important; padding: 0 10px !important; background: var(--cx-chip) !important; border: 1px solid var(--cx-line) !important; color: var(--cx-ink) !important; }
+html.is-app body:not(#_cx):not(#_cy) .imp .imp-name { font-size: 15.5px !important; font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .imp-b .imp-date { flex: 0 0 142px; font-size: 13.5px !important; padding: 0 8px !important; }
+html.is-app body:not(#_cx):not(#_cy) #modal-overlay .modal-box .modal-body:has(> .imp-ready) > :not(.imp-ready):not([id$="-status"]) { display: none !important; }
+html.is-app body:not(#_cx):not(#_cy) .imp-foot { position: sticky; bottom: -18px; z-index: 3; margin: 4px 0 -18px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); border: none; border-top: 1px solid var(--cx-line); border-radius: 0; background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .imp-foot button { flex: 0 0 auto; width: auto !important; min-height: 48px !important; padding: 0 24px !important; margin: 0 !important; }
+html.is-app body:not(#_cx):not(#_cy) .imp-x { width: 44px; height: 44px; min-height: 0 !important; border-radius: 12px; background: color-mix(in srgb, var(--cx-exp) 12%, transparent); color: var(--cx-exp); padding: 0; }
+html.is-app body:not(#_cx):not(#_cy) .imp .imp-cat { font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .imp.todo { border-color: var(--cx-warn, #b45309); }
+html.is-app body:not(#_cx):not(#_cy) .imp.todo .imp-cat { border: 2px solid var(--cx-warn, #b45309) !important; }
+html.is-app body:not(#_cx):not(#_cy) .imp-sorted { position: sticky; top: 0; z-index: 3; min-height: 48px; font-size: 14.5px; color: var(--cx-ink); background: var(--cx-card); margin: 0 0 8px; padding: 4px 0; }
+html.is-app body:not(#_cx):not(#_cy) .imp-sorted button { min-height: 44px !important; padding: 0 16px; font-size: 14px; background: var(--cx-warn, #b45309); color: #fff; }

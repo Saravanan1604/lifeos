@@ -383,6 +383,7 @@ function updateCategory(id) {
       (STATE.transactions || []).forEach(t => { if (t.category === oldName) { t.category = name; t.icon = icon; } });
       (STATE.recurring || []).forEach(r => { if (r.category === oldName) { r.category = name; r.icon = icon; } });
       (STATE.budgets || []).forEach(b => { if (b.category === oldName) b.category = name; });
+      _acMoveRules(oldName, name);
     }
   }
   saveState(); closeModal(); toast('Category updated!', 'success'); renderCategories();
@@ -414,6 +415,7 @@ function mergeCategories() {
   (STATE.transactions || []).forEach(t => { if (t.category === from) { t.category = into; t.icon = intoIcon; count++; } });
   (STATE.recurring || []).forEach(r => { if (r.category === from) { r.category = into; r.icon = intoIcon; } });
   (STATE.budgets || []).forEach(b => { if (b.category === from) b.category = into; });
+  _acMoveRules(from, into);
   // Remove the source custom category (defaults can't be removed)
   STATE.customCategories = (STATE.customCategories || []).filter(c => c.name !== from);
   saveState(); closeModal();

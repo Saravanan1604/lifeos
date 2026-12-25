@@ -1,6 +1,6 @@
 # Life OS (atworth) — App Overview & Deployment Guide
 
-*Status as of build **752** (24 Dec 2026).*
+*Status as of build **753** (25 Dec 2026).*
 
 Life OS (brand name **atworth**) is a personal finance and "life operating system" app. It tracks:
 
@@ -305,6 +305,7 @@ There is **no build step**. Vercel serves the repo files as they are; `vercel.js
 | 750 | **Daily limits** (`js/limits.js`, Settings → Daily limits, off until you set one): fixed ₹/day cap for everyday spends, weekly grocery limit and "No eating out today" on the Today card |
 | 751 | **Dates and repeating bills are right in India time.** The app used the UTC day in ~40 places: between 00:00 and 05:30 IST new entries, habit ticks and the day streak landed on the day before; every repeating bill moved **one day earlier each time** (5 Jan → 4 Feb → 3 Mar), weekly ones every 6 days, and a **daily repeat added 400 copies** each time the app opened. Now all use the local day (`_ymdLocal`), rules remember their day of the month (31 Jan → 28 Feb → 31 Mar) and an unknown repeat can never post twice. Month comparison uses the 1st to the last day; the old CSV import reads 05/01/2025 as 5 January. New `tools/date-test.js` (27 checks in India, UTC and New York time) runs on every push. The 5 files missing from the offline list in `sw.js` are added |
 | 752 | **Your data stays right everywhere.** Account balance = the last balance you typed + every linked entry and transfer after it, so deleting, editing or back-dating an old entry moves the money correctly (it only worked for the newest one). Check my data can repair bills whose date slipped and delete repeated copies. Two devices: habit amounts, daily limits, templates, net-worth history and chat now sync, the newest edit wins, a bill is added once, spends made offline on both phones both count. Text you type or import is only ever shown as text. New checks on every push: balance-test, sync-test, safe-text-test. |
+| 753 | **The app picks the category by itself.** Type "KFC", "Max", "petrol", "tea" and the category follows while you type, on the add screen, quick add, bulk, voice, assistant and in every import (PDF, CSV, Excel, SMS, screenshot). Order: what you taught it → your own category names → a list of about 1,900 shops and everyday words (English, Tamil) in `js/autocat.js` → names you used before. Not sure → "Other" and it asks; it never guesses "Food" again. Import review: "38 of 42 have a category" and one button to the next one left; one pick fills the same names. Bank-statement PDFs of more styles are read now. Renaming or merging a category moves what you taught. `tools/category-test.js` |
 
 ### Testing locally
 

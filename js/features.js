@@ -325,8 +325,6 @@ function doCSVImport() {
   const typeCol = document.getElementById('csv-type-column')?.value;
   if (!dateCol || !amtCol) { toast('Please map Date and Amount columns', 'error'); return; }
 
-  const allCats = typeof getAllCategories==='function' ? getAllCategories() : [];
-  const catNames = allCats.map(c=>c.name);
   let imported = 0, skipped = 0;
 
   _csvRows.forEach(row => {
@@ -342,19 +340,7 @@ function doCSVImport() {
       type = /salary|income|credit|cr/i.test(row[descCol]||'') ? 'income' : 'expense';
     }
 
-    // Smart category from description
-    const desc = (row[descCol]||'').toLowerCase();
-    let cat = 'Other';
-    if (/salary|payroll|wages/i.test(desc)) cat = 'Salary';
-    else if (/zomato|swiggy|food|restau|cafe|hotel|eat/i.test(desc)) cat = 'Food';
-    else if (/amazon|flipkart|shop|mall|store/i.test(desc)) cat = 'Shopping';
-    else if (/uber|ola|metro|bus|petrol|fuel|fastag/i.test(desc)) cat = 'Transport';
-    else if (/rent|house|pg|hostel/i.test(desc)) cat = 'Rent';
-    else if (/electricity|water|gas|internet|broadband|postpaid|jio|airtel/i.test(desc)) cat = 'Utilities';
-    else if (/netflix|prime|spotify|hotstar|sub/i.test(desc)) cat = 'Entertainment';
-    else if (/lic|insurance|premium/i.test(desc)) cat = 'Insurance';
-    else if (/emi|loan|equated/i.test(desc)) cat = 'EMI';
-    else if (/hospital|pharma|medical|doctor|health/i.test(desc)) cat = 'Health';
+    const cat = _importCategory(row[descCol] || '', type, '');
 
     // Bank files are day-first (05/01/2025 = 5 January)
     const dateStr = _parseCsvDate((row[dateCol] || '').replace(/['"]/g,''));
@@ -362,7 +348,7 @@ function doCSVImport() {
     STATE.transactions = STATE.transactions || [];
     STATE.transactions.push({
       id: genId(), type, amount: abs, date: dateStr,
-      category: cat, description: row[descCol]||'Imported', icon: type==='income'?'💰':'💸'
+      category: cat, description: _bankRowName(row[descCol])||'Imported', icon: type==='income'?'💰':'💸'
     });
     imported++;
   });

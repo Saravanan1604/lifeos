@@ -3,7 +3,7 @@
 **Read this first in every new session.** It explains what the app is, where it
 runs, how to change it safely, how to check a change, and what is still open.
 
-*Last updated: build **752** · 24 Dec 2026.*
+*Last updated: build **753** · 25 Dec 2026.*
 
 Other docs:
 - `LIFEOS_APP_AND_DEPLOYMENT.md` — deploy details and the **build-by-build history table** (one row per build).
@@ -57,6 +57,7 @@ Other docs:
 | `sw.js` | Service worker. `CACHE = 'lifeos-vNNN'` plus the precache list. Every new JS file must be added here **and** to `index.html`. |
 | `vercel.json` | SPA rewrite + no-cache headers for `index.html` and `sw.js` |
 | `js/storage.js` | `APP_VERSION`, `APP_BUILD`, `STATE`, the `DB` (localStorage `lifeos_v1`), the sync engine (`_syncFetch`, `pullFromCloud`, `_pushToCloud`, `LIVE_SYNC_KEYS`, `SYNC_LOG`), the server wake-up ping |
+| `js/autocat.js` | **One place that picks a category from a name** (`autoCategory(text, type)`, `autoCatName`). To teach the app a new shop or word, add it to `_AC_LIST` and an example to `tools/category-test.js`. Only general brands and words, never personal names. |
 | `js/money.js` | **One place for money maths:** `Money.amt / isIncome / isSpend / isFixed / split / totals / monthTotals / byCategory / mismatches`. Use it, don't re-sum by hand. |
 | `js/core.js` | `navigate(page)` → `_renderPage` switch (the route list), drawer, page swipe (Home ↔ Analytics ↔ Assets) |
 | `js/init.js` | Bootstrap, theme |

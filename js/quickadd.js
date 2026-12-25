@@ -22,19 +22,16 @@ function _qaParse(text) {
   for (const a of accts) { const re = new RegExp('\\b' + a.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'); if (re.test(s)) { source = a.id; s = s.replace(re, ' '); break; } }
   if (!source && /\bcash\b/i.test(s) && (STATE.cashAccounts || [])[0]) { source = 'cash:' + STATE.cashAccounts[0].id; s = s.replace(/\bcash\b/i, ' '); }
   const note = s.replace(/(^|\s)[+\-]/g, ' ').replace(/\b(spent|paid|for|on|at|to|got|received|rs|inr)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-  // category: same note before → its category; else a category name inside the text; else most-used
-  const cats = getAllCategories();
-  const hist = (STATE.transactions || []).filter(t => note && (t.description || '').toLowerCase() === note.toLowerCase());
-  let category = '', last = hist[0];
-  if (last) { category = last.category; if (!type) type = last.type === 'income' ? 'income' : 'expense'; if (!source) source = last.source || ''; }
-  if (!category && typeof getCategoryRule === 'function') category = getCategoryRule(note) || '';
-  if (!category) { const hit = cats.find(c => note && new RegExp('\\b' + c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(note)); if (hit) category = hit.name; }
-  if (!type) type = category && Money.catType(category) === 'income' ? 'income' : 'expense';
-  if (!category && type === 'income' && !/salary|wage/i.test(note)) category = cats.find(c => c.name === 'Other Income') ? 'Other Income' : '';
-  if (!category) { const ok = cats.filter(c => c.type === type || c.type === 'both'); const freq = {}; (STATE.transactions || []).forEach(t => { if ((t.type === 'income') === (type === 'income')) freq[t.category] = (freq[t.category] || 0) + 1; });
-    category = (ok.map(c => c.name).sort((a, b) => (freq[b] || 0) - (freq[a] || 0))[0]) || 'Other'; }
+  // type: said in the text, else the same note before, else what the name is ("salary 52000")
+  const cats = getAllCategories(), last = (STATE.transactions || []).find(t => note && (t.description || '').toLowerCase() === note.toLowerCase());
+  if (last && !source) source = last.source || '';
+  if (!type) type = last ? (last.type === 'income' ? 'income' : 'expense') : !autoCategory(note, 'expense') && autoCategory(note, 'income') ? 'income' : 'expense';
+  const auto = autoCategory(note, type);
+  let category = auto ? auto.cat : note ? autoCatName('', type) : '';
+  if (!category) { const freq = {}; (STATE.transactions || []).forEach(t => { if ((t.type === 'income') === (type === 'income')) freq[t.category] = (freq[t.category] || 0) + 1; });   // only an amount → the one you use most
+    category = cats.filter(c => c.type === type || c.type === 'both').map(c => c.name).sort((a, b) => (freq[b] || 0) - (freq[a] || 0))[0] || 'Other'; }
   if (!source) source = (STATE.settings && STATE.settings.defaultAccount) || '';
-  return { amount: Math.round(amount * 100) / 100, type, category, note: note ? note[0].toUpperCase() + note.slice(1) : '', date, source, learned: !!last };
+  return { amount: Math.round(amount * 100) / 100, type, category, note: note ? note[0].toUpperCase() + note.slice(1) : '', date, source, auto, learned: !!auto && auto.by !== 'list' };
 }
 function _qaPreview() {
   const box = document.getElementById('qa-prev'), inp = document.getElementById('qa-in'); if (!box || !inp) return;
@@ -52,7 +49,7 @@ function quickAddSave(edit) {
   const r = _qaParse((document.getElementById('qa-in') || {}).value);
   if (!r) { toast('Add an amount, e.g. "swiggy 250"', 'error'); return; }
   openTxPad(r.type);
-  Object.assign(_pad, { expr: String(r.amount), category: r.category, notes: r.note, date: r.date, source: r.source || _pad.source });
+  Object.assign(_pad, { expr: String(r.amount), category: r.category, notes: r.note, date: r.date, source: r.source || _pad.source, auto: r.auto, picked: edit ? '' : 'quick' });
   if (edit) { renderTxPad(); return; }
   padSave();
   const inp = document.getElementById('qa-in'); if (inp) { inp.value = ''; _qaPreview(); }

@@ -645,6 +645,7 @@ function showApp() {
   // Get the other device's changes first (a paused bill, one already added there), then add due
   // bills. A sleeping server can take a minute to answer, so wait 6 seconds at most.
   Promise.race([startLiveSync(), new Promise(r => setTimeout(r, 6000))]).finally(() => {
+    _acCleanRules();
     if (processRecurring() && !document.getElementById('txpad') && !_modalOpen()) navigate(currentPage, true);
   });
   if (typeof initPremiumFeatures === 'function') initPremiumFeatures();

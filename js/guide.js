@@ -16,7 +16,7 @@ const GUIDE_TOPICS = [
     go: "navigate('transactions')" },
   { ic: 'plus-circle', t: 'Add an expense or income', k: 'add expense income save amount',
     b: ['Tap the purple <b>+</b> in the bottom bar.', 'Pick <b>Expense</b> or <b>Income</b>, type the amount (or tap a usual amount chip).',
-        'Set <b>Category</b>, <b>Account</b> and add a note like "Swiggy" — then <b>Save</b>.',
+        'Type what it was for, like <i>KFC</i> or <i>petrol</i>: the <b>Category</b> is picked for you. Change it once and it is remembered. Set the <b>Account</b>, then <b>Save</b>.',
         'Use <b>Repeat</b> for monthly bills (rent, EMI, Netflix) — they post automatically.',
         'Or say it: tap ✨ and type/speak <i>"I spent 250 on petrol"</i>.'],
     go: "openTxPad('expense')" },

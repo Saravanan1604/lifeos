@@ -601,3 +601,21 @@ html:not(.is-app) #calc-page .cp-res { font-size: 22px; margin-top: 6px; }
 html:not(.is-app) #calc-page .cp-keys { gap: 12px; }
 html:not(.is-app) #calc-page .cp-key { font-size: 24px; }
 html:not(.is-app) #calc-page .cp-key.fn svg.lucide { width: 26px; height: 26px; }
+
+/* ── Build 753: review rows of SMS / CSV / PDF import, and the "Auto" mark ── */
+.imp-list { max-height: 45vh; overflow-y: auto; padding-right: 2px; }
+.imp { background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.imp .form-input { font-size: 13px; padding: 6px 8px; min-width: 0; }
+.imp-a, .imp-b { display: flex; gap: 8px; margin-bottom: 8px; }
+.imp-a input, .imp-b .form-input { flex: 1; }
+.imp .imp-name { font-weight: 700; }
+.imp-b:last-child { margin-bottom: 0; }
+.imp-foot { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: rgba(0,201,167,0.08); border: 1px solid rgba(0,201,167,0.2); font-size: 13px; font-weight: 600; }
+.imp-foot > div { flex: 1; }
+.imp-x { flex-shrink: 0; width: 36px; border: none; border-radius: 8px; background: rgba(239,68,68,0.12); color: #ef4444; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.imp-x svg { width: 16px; height: 16px; }
+.imp.todo { border-color: #f59e0b; }
+.imp.todo .imp-cat { border-color: #f59e0b; }
+.imp-sorted { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+.imp-sorted button { border: none; border-radius: 999px; padding: 9px 14px; background: #f59e0b; color: #1f1300; font-size: 13px; font-weight: 700; cursor: pointer; }
+.px-auto { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.15); color: #10b981; margin-right: 6px; }

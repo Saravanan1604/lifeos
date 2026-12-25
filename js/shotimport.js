@@ -88,8 +88,8 @@ function shotImportRead() {
   const catOk = (n, type) => cats.find(c => c.name.toLowerCase() === (n || '').toLowerCase() && (c.type === 'both' || c.type === type || !c.type));
   const tx = STATE.transactions || [];
   _si.rows = rows.map(r => {
-    const rule = typeof getCategoryRule === 'function' ? getCategoryRule(r.name) : null;   // your own "name → category" choice wins
-    const c = catOk(rule, r.type) || catOk(r.category, r.type);
+    const g = autoCategory(r.name, r.type), said = catOk(r.category, r.type);
+    const c = (g && g.by === 'you' && catOk(g.cat, r.type)) || (said && !/^other/i.test(said.name) ? said : null) || (g && catOk(g.cat, r.type));   // your own choice, then Gemini's, then the shop list
     const acc = accs.find(a => r.account && (a.l.toLowerCase().includes(r.account.toLowerCase()) || r.account.toLowerCase().includes(a.l.toLowerCase().replace(' card', ''))));
     const dup = tx.some(t => Money.day(t) === r.date && Math.abs(Money.amt(t) - r.amount) < 0.01 && (t.type === 'income') === (r.type === 'income'));
     return { ...r, category: c ? c.name : (r.type === 'income' ? 'Other Income' : 'Other'), source: acc ? acc.v : '', dup, on: !dup };
@@ -104,9 +104,9 @@ function _siReview() {
   const row = (r, i) => `<div class="si-r ${r.on ? '' : 'off'} ${r.dup ? 'dup' : ''}">
     <label class="si-ck"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="_si.rows[${i}].on=this.checked;_siReview()"><span></span></label>
     <div class="si-m">
-      <div class="si-t"><b>${_siE(r.name)}</b><button class="si-amt ${r.type}" onclick="_si.rows[${i}].type=_si.rows[${i}].type==='income'?'expense':'income';_siReview()" title="Tap to switch expense / income">${r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</button></div>
+      <div class="si-t"><b>${_siE(r.name)}</b><button class="si-amt ${r.type}" onclick="_siFlip(${i})" title="Tap to switch expense / income">${r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</button></div>
       <small>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.dup ? ' · <em>already in your records?</em>' : ''}</small>
-      <div class="si-sel"><select onchange="_si.rows[${i}].category=this.value">${cats.filter(c => c.type === 'both' || c.type === r.type || !c.type).map(c => `<option ${c.name === r.category ? 'selected' : ''}>${_siE(c.name)}</option>`).join('')}</select>
+      <div class="si-sel"><select onchange="_siPick(${i},this.value)">${cats.filter(c => c.type === 'both' || c.type === r.type || !c.type).map(c => `<option ${c.name === r.category ? 'selected' : ''}>${_siE(c.name)}</option>`).join('')}</select>
         <select onchange="_si.rows[${i}].source=this.value"><option value="">No account</option>${accs.map(a => `<option value="${a.v}" ${a.v === r.source ? 'selected' : ''}>${_siE(a.l)}</option>`).join('')}</select></div>
     </div></div>`;
   openModal('Check before adding', `<div class="af si">
@@ -120,6 +120,12 @@ function _siReview() {
   if (typeof _lucideRefresh === 'function') _lucideRefresh();
 }
 
+function _siFlip(i) { const r = _si.rows[i]; r.type = r.type === 'income' ? 'expense' : 'income'; r.picked = false; r.category = autoCatName(r.name, r.type); _siReview(); }
+function _siPick(i, cat) {   // the same name in the other rows follows
+  const r = _si.rows[i], key = _acKey(r.name); r.category = cat; r.picked = true;
+  _si.rows.forEach(o => { if (o !== r && !o.picked && o.type === r.type && key && _acKey(o.name) === key) o.category = cat; });
+  _siReview();
+}
 function shotImportSave() {
   const sel = _si.rows.filter(r => r.on); if (!sel.length) return;
   STATE.transactions = STATE.transactions || [];
@@ -129,7 +135,7 @@ function shotImportSave() {
       icon: typeof catIcon === 'function' ? catIcon(r.category) : '', description: r.name, subcategory: '', source: r.source || '', via: 'screenshot', createdAt: now };
     STATE.transactions.unshift(tx);
     if (tx.source && typeof _applyTxToAccount === 'function') { try { _applyTxToAccount(tx); } catch (_) {} }
-    if (typeof setCategoryRule === 'function' && r.category && !/^other/i.test(r.category)) { try { setCategoryRule(r.name, r.category); } catch (_) {} }
+    if (r.picked && !/^other/i.test(r.category)) setCategoryRule(r.name, r.category);
   });
   saveState(); closeModal();
   toast(`${sel.length} entr${sel.length === 1 ? 'y' : 'ies'} added from screenshot ✓`, 'success');
