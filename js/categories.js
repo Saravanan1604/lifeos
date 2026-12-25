@@ -48,7 +48,7 @@ function renderCategories() {
       <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
         <div><h1 class="page-title"><i data-lucide="tag"></i> Categories</h1><p class="page-subtitle">Manage your transaction categories</p></div>
         <div class="cat-hdr-buttons" style="display:flex;gap:10px;flex-wrap:wrap;width:100%">
-          <button class="btn-secondary cat-hdr-btn cat-hdr-btn-aifix" onclick="openGeminiCategorize()"><i data-lucide="sparkles"></i> AI Fix</button>
+          <button class="btn-secondary cat-hdr-btn cat-hdr-btn-aifix" onclick="openFixCats()"><i data-lucide="wand-2"></i> Fix</button>
           <button class="btn-secondary cat-hdr-btn" onclick="openMergeCategoriesModal()"><i data-lucide="git-merge"></i> Merge</button>
           <button class="btn-secondary cat-hdr-btn" onclick="openManageTypesModal('asset')"><i data-lucide="clock"></i> Asset Types</button>
           <button class="btn-secondary cat-hdr-btn" onclick="openManageTypesModal('loan')"><i data-lucide="landmark"></i> Loan Types</button>
@@ -501,7 +501,7 @@ function applyGeminiCategories() {
   Object.keys(map).forEach(k => { lookup[k.trim().toLowerCase()] = String(map[k]).trim(); });
 
   let updated = 0;
-  (STATE.transactions || []).forEach(t => {
+  const undo = _selBack(() => (STATE.transactions || []).forEach(t => {
     const desc = (t.description || '').trim().toLowerCase();
     if (!desc) return;
     // only re-categorise the weak ones
@@ -517,11 +517,9 @@ function applyGeminiCategories() {
     if (!cat || /^other$/i.test(cat.name)) return;     // skip if AI said Other / unknown cat
     t.category = cat.name; t.icon = cat.icon || t.icon;
     updated++;
-  });
+  }));
 
   if (!updated) { toast('No transactions matched the AI answer', 'warning'); return; }
-  saveState();
-  closeModal();
-  toast(`✨ Re-categorised ${updated} transaction${updated > 1 ? 's' : ''}!`, 'success');
-  renderCategories();
+  closeModal(); _selSave();
+  showUndoSnack(`${_selN(updated)} sorted`, () => { undo(); _selSave(); toast('Put back as before', 'success'); });
 }

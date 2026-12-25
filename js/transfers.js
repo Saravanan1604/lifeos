@@ -186,11 +186,7 @@ function dropTransfer(id) {
   return { t, linked };
 }
 const _tfShow = () => { if (window.__IS_APP) navigate(currentPage || 'transactions', true); else if (currentPage === 'transactions') renderRecordsMyMoney(); else renderBankTracker(); };
-function deleteTransfer(id) {
-  const x = dropTransfer(id); if (!x) return;
-  saveState(); _tfShow();
-  showUndoSnack('Transfer deleted', () => { STATE.bankTransfers.push(x.t); if (x.linked) _tfMove(x.t); saveState(); _tfShow(); toast('Restored', 'success'); });
-}
+function deleteTransfer(id) { delEntries(id); }
 // Transfers from a statement or SMS. The other bank's statement shows the same money again: one stays.
 const _tfDays = (a, b) => Math.abs(Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5));
 // Is t (side: 'out' = seen leaving, 'in' = seen arriving) the same money as the saved transfer o? From the same side: only on the same day.
@@ -336,8 +332,7 @@ function _tfRowHtml(t) {
   const f = _tfRef(t, 'from'), card = _tfRef(t, 'to').startsWith('card:') || t.kind === 'card', title = _tfTitle(t), note = t.note && t.note !== 'Transfer' && t.note.toLowerCase() !== title.toLowerCase() ? esc(t.note) : '';
   const sub = [card ? (f ? 'Paid from ' + esc(_tfName(f)) : 'Card bill') : 'Own transfer', 'not counted', note].filter(Boolean);
   return `<div class="mm-rowwrap" data-tf="${t.id}">
-      <div class="mm-row-actions left"><button class="mm-act mm-act-del" onclick="event.stopPropagation();_recCloseSwipe();deleteTransfer('${t.id}')" aria-label="Delete"><i data-lucide="trash-2"></i></button></div>
-      <div class="mm-row mm-own" onclick="if(_recOpenRow)_recCloseSwipe();else openTransferModal({id:'${t.id}'})">
+      <div class="mm-row mm-own${_recSel.has(t.id) ? ' sel' : ''}" onclick="openTransferModal({id:'${t.id}'})">
         <div class="mm-ic" style="background:#64748B;--c:#64748B"><i data-lucide="${card ? 'credit-card' : 'arrow-left-right'}"></i></div>
         ${window.__IS_APP ? `<div class="mm-mid tl-mid"><p class="mm-cat">${esc(title)}</p><p class="tl-sub">${sub.join(' · ')}</p></div>` : `<div class="mm-mid"><p class="mm-cat">${esc(title)}</p><div class="mm-meta">${sub.map(s => `<span class="mm-note">${s}</span>`).join('')}</div></div>`}
         <div class="mm-amt own">${fmt(t.amount)}</div>

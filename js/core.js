@@ -958,6 +958,7 @@ function _renderPage(page) {
 function navigate(page, skipHistory = false) {
   // Leaving the page you were customizing? Exit edit mode so back/nav works.
   if (typeof _loEdit !== 'undefined' && _loEdit && page !== currentPage) { _loEdit = false; }
+  if (_recSelectMode && page !== currentPage) recCancelSelect();
   // Re-rendering the page you're already on (live-sync poll, price refresh,
   // post-action update) is a soft refresh — no spinner flash, keep scroll.
   const softRefresh = (page === currentPage) && skipHistory;
@@ -980,12 +981,9 @@ function navigate(page, skipHistory = false) {
 
   if (softRefresh) {
     const y = window.scrollY;
-    container.classList.add('no-anim');        // suppress fadeInUp replay
-    _renderPage(page);
-    requestAnimationFrame(() => {
-      window.scrollTo(0, y);                    // restore scroll position
-      requestAnimationFrame(() => container.classList.remove('no-anim'));
-    });
+    container.classList.add('no-anim');        // suppress fadeInUp replay; stays until you open another page (taking it off starts the animation)
+    _renderPage(page); _settle(container);
+    requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));   // restore scroll position
     return;
   }
 
@@ -995,7 +993,7 @@ function navigate(page, skipHistory = false) {
     // Installed app: instant in-place swap — no blank frame, no spinner.
     // The shortened .fade-in slide (mobile.css) reads as a tab switch,
     // not a page reload.
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });   // at once: the page used to glide up for half a second
     _renderPage(page);
     return;
   }
@@ -1003,6 +1001,9 @@ function navigate(page, skipHistory = false) {
   container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:200px;font-size:24px" class="loading-spin">⚡</div>';
   setTimeout(() => _renderPage(page), 80);
 }
+
+// A page that is only drawn again does not make its entrance again: all that slides or grows in is there at once.
+function _settle(el) { el.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); }); }
 
 // Re-render the current page in place without a full-screen flash.
 function softRefresh() {
@@ -1041,7 +1042,7 @@ window.addEventListener('popstate', (e) => {
   // Full-screen Add/Edit keypad page → close it (back to records)
   if (document.getElementById('txpad')) { if (typeof padClose === 'function') padClose(); return; }
   // Multi-select mode → cancel selection
-  if (typeof _recSelectMode !== 'undefined' && _recSelectMode) { if (typeof recCancelSelect === 'function') recCancelSelect(); return; }
+  if (_recSelectMode) { recCancelSelect(); return; }
   const sb = document.querySelector('.sidebar.mobile-open');
   if (sb) { _closeMobileDrawer(); return; }
 
@@ -1089,11 +1090,11 @@ function _doExitApp() {
     // If the touch starts inside a horizontal carousel/scroller, let it scroll
     // — don't hijack it for page navigation.
     fromScroller = !!(e.target.closest &&
-      e.target.closest('.fin-bank-grid, .fin-card-grid, .fin-cash-grid, .mm-hero-carousel, .mm-acct-chips, .swipe-dots, [style*="overflow-x"], .bk-cards, .asl-chart, .asl-facts, .hm-facts, .ub-strip, .anl-chart, .anx-bars, .ldv-svg, .bk-chart, .uc-grid, .hx-rose, .nw-chips, .bk-chips'));
+      e.target.closest('.mm-rowwrap, .fin-bank-grid, .fin-card-grid, .fin-cash-grid, .mm-hero-carousel, .mm-acct-chips, .swipe-dots, [style*="overflow-x"], .bk-cards, .asl-chart, .asl-facts, .hm-facts, .ub-strip, .anl-chart, .anx-bars, .ldv-svg, .bk-chart, .uc-grid, .hx-rose, .nw-chips, .bk-chips'));
   }, { passive: true });
   document.addEventListener('touchend', e => {
     if (x0 === null) return;
-    if (fromScroller || window.__recGestureActive) { x0 = null; y0 = null; fromScroller = false; return; }
+    if (fromScroller || _recSelectMode) { x0 = null; y0 = null; fromScroller = false; return; }
     const t = e.changedTouches[0];
     const dx = t.clientX - x0, dy = t.clientY - y0;
     x0 = null; y0 = null;

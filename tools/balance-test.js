@@ -49,7 +49,7 @@ const CASES = [
   ['transfer, then delete it', () => { openTransferModal({ from: 'bank:b1', to: 'bank:b2', amount: 200, date: '2026-12-19' }); padSave(); deleteTransfer(STATE.bankTransfers[0].id); }, 820, 300, 770],
   ['transfer saved by an older build, then delete it', () => { STATE.bankTransfers.push({ id: 'old', fromId: 'b1', toId: 'b2', amount: 200, date: '2026-12-23', note: '' });
     STATE.bankBalanceHistory.push({ id: 'o1', accountId: 'b1', balance: 620, prevBalance: 820, date: '2026-12-23', note: 'Transfer out → Two', createdAt: '2026-12-23T05:00:00.000Z' }, { id: 'o2', accountId: 'b2', balance: 500, prevBalance: 300, date: '2026-12-23', note: 'Transfer in ← One', createdAt: '2026-12-23T05:00:00.000Z' }); deleteTransfer('old'); }, 820, 300, 770],
-  ['bulk delete', () => { _recSel = new Set([tx('A').id, tx('C').id, tx('Y').id]); recBulkDeleteConfirm(); }, 950, 300, 700],
+  ['bulk delete', () => { delEntries([tx('A').id, tx('C').id, tx('Y').id]); }, 950, 300, 700],
   // What older builds left behind: chained in the order they were saved, a back-dated one never reached the balance
   ['older data: a back-dated spend that was lost now counts', () => { STATE.bankBalanceHistory = STATE.bankBalanceHistory.filter(h => h.accountId !== 'b1' || h.id === 'h1');
     [['C', 1000, 970, '2026-12-22', 1], ['B', 970, 920, '2026-12-21', 2], ['A', 970, 870, '2026-12-23', 3]].forEach(([n, prevBalance, balance, date, i]) => { tx(n).date = date; STATE.bankBalanceHistory.push({ id: 'o' + i, accountId: 'b1', balance, prevBalance, date, note: '', txId: tx(n).id, createdAt: `2026-12-23T0${i}:00:00.000Z` }); }); STATE.bankAccounts[0].balance = 870; }, 820, 300, 770],

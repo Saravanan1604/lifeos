@@ -8,9 +8,8 @@ let _finSelected = new Set();    // Selected transaction IDs (for bulk delete)
 let _recPeriod = 'month';        // Records page period: day|week|month|year|all (app only)
 let _recAnchor = new Date();     // Records page anchor date (app only)
 let _recSearch = '';             // Records page search text (app only)
-let _recSelectMode = false;      // Records multi-select (long-press) mode
-let _recSel = new Set();         // selected transaction ids
-let _recSuppressTap = false;     // ignore the tap that follows a gesture
+let _recSelectMode = false;      // select mode: see js/select.js
+let _recSel = new Set();         // ticked entries (ids, own transfers too)
 let _recDateFrom = '';           // custom date-range filter (overrides the period)
 let _recDateTo = '';
 
@@ -276,7 +275,7 @@ function renderRecordsMyMoney() {
   if (_finType !== 'all')     all = all.filter(t => t.type === _finType);
   if (_finCategory !== 'all') all = all.filter(t => t.category === _finCategory);
   // Own transfers are shown between the entries, but never counted
-  if (_finCategory === 'all' && /^(all|transfer)$/.test(_finType) && !_recSelectMode) {
+  if (_finCategory === 'all' && /^(all|transfer)$/.test(_finType)) {
     const sq = q ? _parseSmartQuery(q) : null, from = (sq && sq.from) || _recDateFrom, to = (sq && sq.to) || _recDateTo, list = _tfRows();
     const inn = from || to ? list.filter(t => (!from || t.date >= from) && (!to || t.date <= to)) : filterTxByAnchor(list, _recPeriod, anchorYmd);
     all = all.concat(sq ? _tfSearch(inn, sq) : inn);
@@ -328,12 +327,8 @@ function renderRecordsMyMoney() {
       const seld = _recSel.has(t.id);
       return `
       <div class="mm-rowwrap" data-id="${t.id}">
-        <div class="mm-row-actions left">
-          <button class="mm-act mm-act-del" onclick="event.stopPropagation();_recSwipeDelete('${t.id}')"><i data-lucide="trash-2"></i></button>
-        </div>
-        <div class="mm-row ${seld ? 'sel' : ''}" data-id="${t.id}" onclick="recRowTap('${t.id}')">
-          ${_recSelectMode ? `<span class="mm-check ${seld ? 'on' : ''}">${seld ? '✓' : ''}</span>` : ''}
-          <div class="mm-ic" style="background:${catColor(t.category)};--c:${catColor(t.category)}" onclick="event.stopPropagation();if(typeof openQuickCat==='function'&&!_recSelectMode)openQuickCat('${t.id}');else openCategoryDetail('${escJs(t.category||'Other')}')">${catIconHtml(t.category)}</div>
+        <div class="mm-row ${seld ? 'sel' : ''}" onclick="openEditTxModal('${t.id}')">
+          <div class="mm-ic" style="background:${catColor(t.category)};--c:${catColor(t.category)}" onclick="event.stopPropagation();openQuickCat('${t.id}')">${catIconHtml(t.category)}</div>
           ${window.__IS_APP ? `<div class="mm-mid tl-mid">
             <p class="mm-cat">${esc(t.description || t.category || '—')}${t.recurringId ? ' <i data-lucide="repeat" class="mm-recur-ic"></i>' : ''}</p>
             <p class="tl-sub">${[esc(t.description ? (t.category || '') : ''), t.subcategory ? esc(t.subcategory) : '', esc(srcName), t.time ? _fmtTime(t.time) : ''].filter(Boolean).join(' · ')}${t.tag ? ` <span class="tl-tag" onclick="event.stopPropagation();openTagDetail('${escJs(t.tag)}')">#${esc(t.tag)}</span>` : ''}</p>
@@ -412,28 +407,14 @@ function renderRecordsMyMoney() {
 
   const showTotal = !(STATE.settings && STATE.settings.showTotal === false);
   // Life OS 2.0 home dashboard: only on the default view (current month, no
-  // filters / selection) so Records stays a plain list for any other period.
-  const _homeDash = !!window.__IS_APP && _recPeriod === 'month' && !filterActive && !_recSelectMode
+  // filters) so Records stays a plain list for any other period.
+  const _homeDash = !!window.__IS_APP && _recPeriod === 'month' && !filterActive
     && _recAnchor.getFullYear() === new Date().getFullYear() && _recAnchor.getMonth() === new Date().getMonth();
+  const _toFix = fixCount();
   const tabs = ['day', 'week', 'month', 'year', 'all'];
   const tabLabels = { day: 'Day', week: 'Week', month: 'Month', year: 'Year', all: 'All' };
   const periodTabs = tabs.map(p =>
     `<button class="mm-ptab ${_recPeriod === p ? 'active' : ''}" onclick="recSetPeriod('${p}')">${tabLabels[p]}</button>`).join('');
-
-  const selBar = _recSelectMode && window.__IS_APP ? `
-      <div class="sb2">
-        <button class="sb2-x" onclick="recCancelSelect()" aria-label="Cancel"><i data-lucide="x"></i></button>
-        <span class="mm-selcount">${_recSel.size} selected</span>
-        <button class="sb2-all" onclick="recSelectAll()">Select all</button>
-        <button class="sb2-act" onclick="recBulkCategory()" aria-label="Change category"><i data-lucide="tag"></i><small>Category</small></button>
-        <button class="sb2-act del" onclick="recBulkDelete()" aria-label="Delete"><i data-lucide="trash-2"></i><small>Delete</small></button>
-      </div>` : _recSelectMode ? `
-      <div class="mm-selbar">
-        <button class="mm-selx" onclick="recCancelSelect()">✕</button>
-        <span class="mm-selcount">${_recSel.size} selected</span>
-        <button class="mm-selact" onclick="recBulkCategory()"><i data-lucide="tag"></i> Category</button>
-        <button class="mm-selact del" onclick="recBulkDelete()"><i data-lucide="trash-2"></i> Delete</button>
-      </div>` : '';
 
   document.getElementById('page-container').innerHTML = `
     <div class="fade-in mymoney-records ${_recSelectMode ? 'selmode' : ''}">
@@ -471,13 +452,13 @@ function renderRecordsMyMoney() {
       ${_homeDash && typeof homeDashboardHtml === 'function' ? homeDashboardHtml() : ''}
       <div class="mm-subhead">
         <span class="mm-subhead-title">Recent Transactions</span>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="mm-subhead-filter ${_recSelectMode ? 'on' : ''}" onclick="recStartSelect()" title="Select multiple"><i data-lucide="check-circle"></i></button>
-          <button class="mm-subhead-filter" onclick="openGeminiCategorize()" title="AI Fix categories" style="color:#8b5cf6"><i data-lucide="sparkles"></i></button>
-          <button class="mm-subhead-filter ${filterActive ? 'on' : ''}" onclick="openRecordsFilter()" title="Filter, sort &amp; view options"><i data-lucide="sliders-horizontal"></i></button>
+        <div class="mm-sbs">
+          ${days.length ? '<button class="mm-sb sel" onclick="recStartSelect()"><i data-lucide="check-circle-2"></i>Select</button>' : ''}
+          <button class="mm-sb" onclick="openFixCats()" title="Put entries in the right category"><i data-lucide="wand-2"></i>Fix${_toFix ? `<em>${_toFix > 99 ? '99+' : _toFix}</em>` : ''}</button>
+          <button class="mm-sb ${filterActive ? 'on' : ''}" onclick="openRecordsFilter()" title="Filter, sort &amp; view options"><i data-lucide="sliders-horizontal"></i>Filter</button>
         </div>
       </div>
-      ${selBar}
+      ${days.length && _rowTip() ? '<p id="row-tip">Swipe a row, or press and hold it, for more</p>' : ''}
       ${_recReminders()}
       <div class="mm-list">
         ${days.length ? rows : `<div class="mm-empty" onclick="openAddTxModal('expense')">${filterActive ? 'No transactions match your filters.' : `<span style="font-size:2.4rem">🧾</span><br/>No transactions in ${periodLabelTxt}.<br/><b style="color:#00c9a7">+ Tap to add one</b>`}</div>`}
@@ -486,13 +467,13 @@ function renderRecordsMyMoney() {
   _lucideRefresh();
   if (_homeDash && typeof _homeAfterRender === 'function') _homeAfterRender();
   _recHeroDots();
-  if (typeof initRecordsGestures === 'function') initRecordsGestures();
+  if (_recSelectMode) _selPaint();
   if (typeof _recInitScrollTop === 'function') _recInitScrollTop();
-  // In-place refresh: jump back to where the user was and drop the anim guard.
+  // In-place refresh: jump back to where the user was (the anim guard goes in navigate(), with the next page).
   if (_reRender && _pcEl) {
-    if (_prevScroll) window.scrollTo(0, _prevScroll);
+    _settle(_pcEl);
+    if (_prevScroll) window.scrollTo({ top: _prevScroll, behavior: 'instant' });
     if (_prevContentScroll && _contentEl) _contentEl.scrollTop = _prevContentScroll;
-    requestAnimationFrame(() => requestAnimationFrame(() => _pcEl.classList.remove('no-anim')));
   }
 }
 
@@ -536,32 +517,6 @@ function _recHeroDots() {
   }, { passive: true });
 }
 
-// ===== Records row gestures: long-press select, swipe-right delete, swipe-left edit =====
-function recRowTap(id) {
-  if (_recOpenRow) { _recCloseSwipe(); return; }   // a swiped-open row → tap closes it
-  if (_recSuppressTap) return;            // ignore the click that follows a long-press
-  if (_recSelectMode) { recToggleSel(id); return; }
-  openEditTxModal(id);                    // tap → edit
-}
-function recToggleSel(id) {
-  const had = _recSel.has(id);
-  if (had) _recSel.delete(id); else _recSel.add(id);
-  // Leaving select mode needs a full re-render (removes the bar + checkboxes)
-  if (_recSel.size === 0) { _recSelectMode = false; renderRecordsMyMoney(); return; }
-  // Otherwise update only the tapped row + the count — no full page reload
-  const row = document.querySelector(`.mm-row[data-id="${id}"]`);
-  if (row) {
-    row.classList.toggle('sel', !had);
-    const chk = row.querySelector('.mm-check');
-    if (chk) { chk.classList.toggle('on', !had); chk.textContent = !had ? '✓' : ''; }
-  }
-  const cnt = document.querySelector('.mm-selcount');
-  if (cnt) cnt.textContent = `${_recSel.size} selected`;
-}
-function recSelectAll() {
-  document.querySelectorAll('.mm-row[data-id]').forEach(r => { _recSel.add(r.dataset.id); r.classList.add('sel'); const c = r.querySelector('.mm-check'); if (c) { c.classList.add('on'); c.textContent = '✓'; } });
-  const cnt = document.querySelector('.mm-selcount'); if (cnt) cnt.textContent = `${_recSel.size} selected`;
-}
 // ── Category detail page: tap a row's category icon to drill in ──
 // Shows a 7-month spending bar chart for that category (current month
 // highlighted) and the list of its transactions in the anchor month.
@@ -1620,7 +1575,7 @@ function renderCategoryDetail() {
   }
 
   document.getElementById('page-container').innerHTML = `
-    <div class="fade-in catdet">
+    <div class="fade-in catdet ${_recSelectMode ? 'selmode' : ''}">
       <div class="catdet-head">
         <button class="catdet-back" onclick="navigate('${_catDetailFrom === 'tags' ? 'tags' : (_catDetailFrom === 'spending' ? 'spending' : 'transactions')}')"><i data-lucide="arrow-left"></i></button>
         <div class="catdet-title">
@@ -1673,17 +1628,17 @@ function renderCategoryDetail() {
         }).join('')}
       </div>` : ''}
 
-      <p class="catdet-section">Transactions</p>
+      ${window.__IS_APP && displayTx.length ? `<div class="cd-sec"><p class="catdet-section">Transactions</p><button class="mm-sb sel" onclick="recStartSelect()"><i data-lucide="check-circle-2"></i>Select</button></div>` : '<p class="catdet-section">Transactions</p>'}
       <div class="glass-card" style="overflow:hidden">
-        ${displayTx.length ? displayTx.map(t => `
-          <div class="catdet-tx" onclick="openEditTxModal('${t.id}')">
+        ${displayTx.length ? displayTx.map(t => `<div class="mm-rowwrap" data-id="${t.id}">
+          <div class="catdet-tx ${_recSel.has(t.id) ? 'sel' : ''}" onclick="openEditTxModal('${t.id}')">
             ${window.__IS_APP ? `<span class="cd-tx-ic" style="--c:${color}">${isTag ? catIconHtml(t.category) : catIconHtml(cat)}</span>` : ''}
             <div class="catdet-tx-mid">
               <p class="catdet-tx-name">${esc(t.subcategory || t.description || cat)}</p>
               <p class="catdet-tx-meta">${t.source && typeof _sourceLabel === 'function' ? esc(_sourceLabel(t.source)) + ' · ' : ''}${fmtDate(t.date)}</p>
             </div>
             <span class="catdet-tx-amt"${isIncome ? ' style="color:#10b981"' : ''}>${amtSign}${fmt(t.amount)}</span>
-          </div>`).join('')
+          </div></div>`).join('')
           : `<div class="empty-state" style="padding:30px 0"><p>No ${esc(cat)} ${isIncome ? 'income' : 'spending'} in this period.</p></div>`}
       </div>
     </div>`;
@@ -1758,68 +1713,6 @@ function renderCategoryDetail() {
   }, 100);
 }
 
-// Explicit entry point for multi-select (the ✓ button in the header).
-// Toggles select mode on/off; starts with nothing selected.
-function recStartSelect() {
-  if (_recSelectMode) { recCancelSelect(); return; }
-  _recSelectMode = true; _recSel = new Set();
-  renderRecordsMyMoney();
-}
-function recCancelSelect() { _recSelectMode = false; _recSel = new Set(); renderRecordsMyMoney(); }
-
-function recBulkDelete() {
-  const n = _recSel.size; if (!n) return;
-  openModal('🗑️ Delete Transactions', `
-    <p style="font-size:1.3rem;text-align:center;margin:6px 0 20px">Delete ${n} selected transaction${n > 1 ? 's' : ''}?</p>
-    <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" style="background:#ef4444" onclick="recBulkDeleteConfirm()">Delete</button>
-    </div>`);
-}
-function recBulkDeleteConfirm() {
-  const ids = [..._recSel];
-  ids.forEach(id => { const tx = (STATE.transactions || []).find(t => t.id === id); if (tx && typeof _reverseTxFromAccount === 'function') _reverseTxFromAccount(tx); });
-  STATE.transactions = (STATE.transactions || []).filter(t => !ids.includes(t.id));
-  saveState();
-  if (typeof autoSyncGoals === 'function') autoSyncGoals();
-  _recSelectMode = false; _recSel = new Set();
-  closeModal(); toast(`${ids.length} deleted`, 'info'); renderRecordsMyMoney();
-}
-function recBulkCategory() {
-  if (!_recSel.size) return;
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const opts = allCats.map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
-  openModal('🏷️ Change Category', `
-    <div class="form-group"><label class="form-label">New Category (${_recSel.size} selected)</label>
-      <select id="recbulk-cat" class="form-input">${opts}</select></div>
-    <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" onclick="recBulkCategoryConfirm()">Apply</button>
-    </div>`);
-}
-function recBulkCategoryConfirm() {
-  const cat = document.getElementById('recbulk-cat')?.value; if (!cat) return;
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const icon = allCats.find(c => c.name === cat)?.icon || '💳';
-  const ids = [..._recSel];
-  const names = new Set();
-  (STATE.transactions || []).forEach(t => { if (ids.includes(t.id)) { t.category = cat; t.icon = icon; if ((t.description || '').trim()) names.add(t.description); } });
-  let more = 0;
-  names.forEach(n => { more += applyCategoryToSameName(n, cat, null, false); });
-  saveState();
-  if (more) setTimeout(() => toast(`${more} more same-name entr${more > 1 ? 'ies' : 'y'} moved to ${cat}`, 'success'), 400);
-  _recSelectMode = false; _recSel = new Set();
-  closeModal(); toast('Category updated', 'success'); renderRecordsMyMoney();
-}
-
-let _recOpenRow = null;          // currently swiped-open .mm-row
-const _REC_OPEN = 58;            // px of action drawer revealed (single delete button)
-let _recOpenDir = 0;             // -1 = right drawer open, +1 = left drawer open
-function _recCloseSwipe() {
-  if (_recOpenRow) { _recOpenRow.style.transition = ''; _recOpenRow.style.transform = ''; _recOpenRow.classList.remove('swiped','swiped-left'); _recOpenRow = null; _recOpenDir = 0; }
-}
-function _recSwipeDelete(id) { _recCloseSwipe(); if (typeof deleteTx === 'function') deleteTx(id); }
-
 // ── Pull-to-refresh on Records: drag down from the top to sync ──
 (function _bindPullToRefresh() {
   if (window._recPTRBound || !window.__IS_APP) return;
@@ -1861,60 +1754,6 @@ function _recSwipeDelete(id) { _recCloseSwipe(); if (typeof deleteTx === 'functi
   document.addEventListener('touchcancel', finish, { passive: true });
 })();
 
-
-function initRecordsGestures() {
-  const list = document.querySelector('.mymoney-records .mm-list');
-  if (!list) return;
-  // Tap → edit · Long-press → multi-select · Swipe-left → hold-open action drawer
-  let startX = 0, startY = 0, id = null, moved = false, horiz = false, baseT = 0, lastTx = 0, row = null, lpTimer = null;
-
-  list.addEventListener('touchstart', e => {
-    const r = e.target.closest('.mm-row'); if (!r) return;
-    row = r; id = r.dataset.id; const t = e.touches[0];
-    startX = t.clientX; startY = t.clientY; moved = false; horiz = false;
-    baseT = (_recOpenRow === r) ? _recOpenDir * _REC_OPEN : 0; lastTx = baseT;
-    // Long-press select removed (used the ✓ button instead). Tap = edit,
-    // swipe = delete/edit reveal. In select mode, tap toggles selection.
-  }, { passive: true });
-
-  list.addEventListener('touchmove', e => {
-    if (!row) return;
-    const t = e.touches[0]; const dx = t.clientX - startX, dy = t.clientY - startY;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { moved = true; clearTimeout(lpTimer); }
-    if (!horiz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      // Only intercept rightward swipe (reveal delete) or closing an already-open row.
-      // Leftward swipe on a closed row is left alone → page-swipe navigation handles it.
-      if (dx > 0 || _recOpenRow === row) {
-        horiz = true; window.__recGestureActive = true; row.style.transition = 'none';
-        if (_recOpenRow && _recOpenRow !== row) _recCloseSwipe();
-      }
-    }
-    if (horiz) {
-      e.preventDefault();
-      lastTx = Math.max(0, Math.min(_REC_OPEN, baseT + dx));
-      row.style.transform = `translateX(${lastTx}px)`;
-    }
-  }, { passive: false });
-
-  const end = () => {
-    clearTimeout(lpTimer);
-    setTimeout(() => { window.__recGestureActive = false; }, 60);
-    if (horiz && row) {
-      row.style.transition = '';
-      if (lastTx > _REC_OPEN / 2) {
-        // swiped right → reveal left-side delete
-        row.style.transform = `translateX(${_REC_OPEN}px)`; row.classList.add('swiped'); _recOpenRow = row; _recOpenDir = 1;
-        _recSuppressTap = true; setTimeout(() => _recSuppressTap = false, 350);
-      } else {
-        row.style.transform = ''; row.classList.remove('swiped'); if (_recOpenRow === row) { _recOpenRow = null; _recOpenDir = 0; }
-      }
-    }
-    row = null; horiz = false;
-  };
-  list.addEventListener('touchend', end);
-  list.addEventListener('touchcancel', end);
-}
-
 // ===================================================================
 //  UX feature pack (builds 155): undo snackbar, today btn, account
 //  chips, budget bars, reminders, insights, heatmap, presets,
@@ -1946,11 +1785,11 @@ function _txReceiptPreview(input, imgId) {
 function showUndoSnack(msg, onUndo) {
   let el = document.getElementById('undo-snack');
   if (!el) { el = document.createElement('div'); el.id = 'undo-snack'; document.body.appendChild(el); }
-  el.innerHTML = `<span>${esc(msg)}</span><button>UNDO</button>`;
+  el.setAttribute('role', 'status'); el.innerHTML = `<span>${esc(msg)}</span><button>Undo</button>`;
   el.classList.add('show');
   clearTimeout(el._t);
   el.querySelector('button').onclick = () => { el.classList.remove('show'); clearTimeout(el._t); onUndo && onUndo(); };
-  el._t = setTimeout(() => el.classList.remove('show'), 5000);
+  el._t = setTimeout(() => el.classList.remove('show'), 8000);
 }
 
 // (4) Jump to current period
@@ -2606,7 +2445,7 @@ function _padAppHtml(acctLabel, dateLabel, isIncome) {
     <div class="px-top" data-p="top">
       <button class="px-x" onclick="padClose()" title="Close"><i data-lucide="x"></i></button>
       <b>${_pad.mode === 'edit' ? 'Edit' : 'New'} ${word}</b>
-      ${_pad.tfId ? `<button class="px-x px-del" onclick="const id=_pad.tfId;padClose();deleteTransfer(id)" aria-label="Delete this transfer"><i data-lucide="trash-2"></i></button>` : _pad.mode === 'add' && typeof openScanChooser === 'function' ? `<button class="px-scan" onclick="padClose();setTimeout(openScanChooser,220)" title="Add from a screenshot or SMS"><i data-lucide="scan-line"></i>Scan</button>` : '<span class="px-sp"></span>'}
+      ${_pad.tfId || _pad.mode === 'edit' ? `<button class="px-x px-del" onclick="const id=_pad.tfId||_pad.id;padClose();delEntries(id)" aria-label="Delete this entry"><i data-lucide="trash-2"></i></button>` : _pad.mode === 'add' && typeof openScanChooser === 'function' ? `<button class="px-scan" onclick="padClose();setTimeout(openScanChooser,220)" title="Add from a screenshot or SMS"><i data-lucide="scan-line"></i>Scan</button>` : '<span class="px-sp"></span>'}
     </div>
     <div class="px-seg" data-p="seg">
       <button class="${word === 'expense' ? 'on exp' : ''}" onclick="padSetType('expense')"><i data-lucide="arrow-up-right"></i> Expense</button>
@@ -2670,6 +2509,7 @@ function openRecordsFilter() {
         <label class="f2-jump"><i data-lucide="calendar-search"></i> Jump to a day<input type="date" value="${anchorYmd}" onchange="closeModal();recPickDay(this.value)"/></label>
         <p class="f2-l">Sort</p>
         ${seg('rf-sort', _finSort, [['date-desc', 'Newest'], ['date-asc', 'Oldest'], ['amount-desc', 'Highest'], ['amount-asc', 'Lowest']])}
+        ${_binLive().length ? `<button type="button" class="f2-bin" onclick="closeModal();openBin()"><i data-lucide="trash-2"></i>Recently deleted<em>${_binLive().length}</em></button>` : ''}
         <div class="f2-foot"><button class="f2-clear" onclick="clearRecordsFilter()">Clear all</button><button class="f2-apply" onclick="applyRecordsFilter()">Show results</button></div>
       </div>`);
     if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (_) {} }
@@ -2773,17 +2613,9 @@ function openTxDetail(id) {
   if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (_) {} }
 }
 
-// Detail-card edit / delete (custom confirm — browser confirm() is unreliable in the TWA)
+// Detail-card edit / delete
 function txdEdit(id) { closeModal(); openEditTxModal(id); }
-function txdDelete(id) {
-  openModal('🗑️ Delete Transaction', `
-    <p class="cfm-q">Delete this transaction permanently?</p>
-    <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" style="background:#ef4444" onclick="_txdDoDelete('${id}')">Delete</button>
-    </div>`);
-}
-function _txdDoDelete(id) { deleteTx(id); closeModal(); }
+function txdDelete(id) { closeModal(); delEntries(id); }
 
 // Swipe-dots under each card carousel (Bank / Credit / Cash) — shows how many
 // cards there are and which one is centred. App only.
@@ -3747,33 +3579,10 @@ function openBulkCategoryChange() {
 function applyBulkCategory(ids) {
   const cat = document.getElementById('bulk-cat')?.value;
   if (!cat) return;
-  const sameName = document.getElementById('bulk-cat-samename')?.checked;
-  const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const icon = allCats.find(c => c.name === cat)?.icon || '💳';
-  const txs = STATE.transactions || [];
-
-  // Collect the names of the selected transactions
-  const names = new Set(
-    txs.filter(t => ids.includes(t.id))
-       .map(t => (t.description || '').trim().toLowerCase())
-       .filter(Boolean)
-  );
-
-  let count = 0;
-  STATE.transactions = txs.map(t => {
-    const selected  = ids.includes(t.id);
-    const sameNamed = sameName && names.has((t.description || '').trim().toLowerCase());
-    if (selected || sameNamed) { count++; return { ...t, category: cat, icon }; }
-    return t;
-  });
-
-  // Remember the rule so future adds/imports with this name auto-categorize
-  if (sameName) names.forEach(n => setCategoryRule(n, cat));
-
-  saveState();
-  closeModal();
-  toast(`Category "${cat}" applied to ${count} transaction${count > 1 ? 's' : ''}${sameName ? ' · saved for future' : ''} ✅`, 'success');
-  renderFinanceTxList();
+  const same = document.getElementById('bulk-cat-samename')?.checked, mine = _selTx(ids), icon = getAllCategories().find(c => c.name === cat)?.icon || '💳';
+  let n = mine.length; closeModal();
+  _selDo(() => { mine.forEach(t => { t.category = cat; t.icon = icon; }); if (same) new Set(mine.map(_qcSame).filter(Boolean)).forEach(k => { n += applyCategoryToSameName(k, cat, null, false); }); },
+    () => `${_selN(n)} moved to ${cat}`);
 }
 
 // ── Auto-categorization rules: remember "name → category" ──────────────────
@@ -3829,25 +3638,14 @@ function openBulkTypeChange() {
 function applyBulkType(ids) {
   const type = document.getElementById('bulk-type')?.value;
   if (!type) return;
-  STATE.transactions = (STATE.transactions || []).map(t =>
-    ids.includes(t.id) ? { ...t, type } : t
-  );
-  saveState();
   closeModal();
-  toast(`Type changed to "${type}" for ${ids.length} transaction${ids.length > 1 ? 's' : ''} ✅`, 'success');
-  renderFinanceTxList();
+  _selDo(() => _selTx(ids).forEach(t => _editTxInAccount(t, () => { t.type = type; })), () => `${_selN(ids.length)} changed to ${type}`);
 }
 
 function deleteSelectedTx() {
   const ids = getSelectedTxIds();
   if (!ids.length) { toast('Select at least one transaction', 'error'); return; }
-  if (!confirm(`Delete ${ids.length} selected transaction${ids.length > 1 ? 's' : ''}?`)) return;
-  STATE.transactions = (STATE.transactions || []).filter(t => !ids.includes(t.id));
-  saveState();
-  if (typeof autoSyncGoals === 'function') autoSyncGoals();
-  toast(`${ids.length} transaction${ids.length > 1 ? 's' : ''} deleted`, 'info');
-  renderFinanceTxList();
-  refreshFinancePage();
+  delEntries(ids);
 }
 
 function openAddTxModal(defaultType) {
@@ -3951,25 +3749,7 @@ function _commitTx(tx) {
   refreshFinancePage();
 }
 
-function deleteTx(id) {
-  const tx = (STATE.transactions || []).find(t => t.id === id);
-  if (!tx) return;
-  const snap = { ...tx };
-  const _had = _reverseTxFromAccount(tx);
-  STATE.transactions = (STATE.transactions || []).filter(t => t.id !== id);
-  saveState();
-  if (typeof autoSyncGoals === 'function') autoSyncGoals();
-  _haptic(20);
-  // (1) undo snackbar
-  showUndoSnack('Transaction deleted', () => {
-    STATE.transactions.unshift(snap);
-    if (_had) _applyTxToAccount(snap);
-    saveState();
-    if (window.__IS_APP && currentPage === 'transactions') renderRecordsMyMoney(); else renderFinanceTxList();
-    toast('Restored', 'success');
-  });
-  if (window.__IS_APP && currentPage === 'transactions') renderRecordsMyMoney(); else renderFinanceTxList();
-}
+function deleteTx(id) { delEntries(id); }
 
 function openEditTxModal(id) {
   const tx = (STATE.transactions || []).find(t => t.id === id);
@@ -4548,7 +4328,7 @@ function openImportMenu() {
     ${opt('openBulkEntry()', 'list-plus', '#10b981', 'Bulk Entry', 'Type many transactions quickly, one per line')}
     ${opt('openCsvImport()', 'file-spreadsheet', '#f59e0b', 'Import CSV / Excel', 'Upload a statement exported as CSV or Excel')}
     ${opt('openPdfImport()', 'file-text', '#ef4444', 'Import PDF Statement', 'Upload a bank/credit-card PDF statement')}
-    ${opt('openGeminiCategorize()', 'sparkles', '#8b5cf6', 'AI Fix Categories', 'Re-categorise "Other" entries with Gemini / ChatGPT')}
+    ${opt('openFixCats()', 'wand-2', '#8b5cf6', 'Fix categories', 'Put the entries in "Other" in the right category')}
   `);
   setTimeout(() => { if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (_) {} } }, 20);
 }
@@ -4626,6 +4406,7 @@ function _makeSrCatOptions(selectedCat, type) {
 // pick one; your pick goes to every row with the same name and is remembered on save.
 const _IMP = { sr: ['sms-card-', 'sms'], cv: ['csv-card-', 'csv'], pf: ['pdf-card-', 'pdf'], br: ['bulk-row-', 'bulk'] };
 const _impEl = (p, f, i) => document.getElementById(`${p}-${f}-${i}`);
+const _impReady = wrap => [...wrap.parentElement.children].forEach(x => { if (x !== wrap && !/-status$/.test(x.id)) x.classList.add('imp-old'); });   // the rows are read: the steps above them can go (app)
 function _impRows(p) {   // the numbers of the rows that are still in the list
   const n = p === 'sr' ? _smsResults.length : p === 'cv' ? _csvResults.length : p === 'pf' ? _pdfResults.length : _bulkRows;
   return Array.from({ length: n }, (_, i) => i).filter(i => { const c = document.getElementById(_IMP[p][0] + i); return c && c.style.display !== 'none'; });
@@ -4705,7 +4486,7 @@ function renderSmsResults() {
   _lucideRefresh();
 
   wrap.style.display = '';
-  wrap.classList.add('imp-ready');
+  _impReady(wrap);
   updateSmsSummary();
 }
 
@@ -7937,7 +7718,7 @@ function renderCsvResults() {
   _impOwnAll('cv');
   _lucideRefresh();
   wrap.style.display = '';
-  wrap.classList.add('imp-ready');
+  _impReady(wrap);
   updateCsvSummary();
 }
 
@@ -8475,7 +8256,7 @@ function renderPdfResults() {
   _impOwnAll('pf');
   _lucideRefresh();
   wrap.style.display = '';
-  wrap.classList.add('imp-ready');
+  _impReady(wrap);
   _renderPdfDateFilter();
   updatePdfSummary();
 }

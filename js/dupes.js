@@ -167,12 +167,12 @@ function _dpDrop(k, g) {   // two saved entries → one. Returns how to undo it.
   const keep = _dpLive(k), gone = _dpLive(g); if (!keep || !gone) return null;
   const was = { ...keep }, had = _reverseTxFromAccount(gone), rules = (STATE.recurring || []).filter(r => r.sourceTxId === gone.id), fill = _dpFill(keep, gone);
   if (!had) delete fill.source;
-  STATE.transactions = STATE.transactions.filter(t => t !== gone); rules.forEach(r => { r.sourceTxId = keep.id; });
+  STATE.transactions = STATE.transactions.filter(t => t !== gone); binPut([{ t: gone, linked: had }]); rules.forEach(r => { r.sourceTxId = keep.id; });
   if (gone.recurringId && !keep.recurringId) fill.recurringId = gone.recurringId;
   _editTxInAccount(keep, () => Object.assign(keep, fill));
   return () => {
     const now = _dpLive(keep); if (now) _editTxInAccount(now, () => { Object.keys(now).forEach(f => delete now[f]); Object.assign(now, was); });
-    STATE.transactions.unshift(gone); if (had) _applyTxToAccount(gone); rules.forEach(r => { r.sourceTxId = gone.id; });
+    STATE.trash = STATE.trash.filter(x => x.t.id !== gone.id); STATE.transactions.unshift(gone); if (had) _applyTxToAccount(gone); rules.forEach(r => { r.sourceTxId = gone.id; });
   };
 }
 

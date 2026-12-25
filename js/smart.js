@@ -236,38 +236,6 @@ function _mobileBellBadge(n) {
 }
 
 // ══════════════════════════════════════════════════════════
-// 5. EDIT ANYWHERE
-// ══════════════════════════════════════════════════════════
-function openQuickCat(id) {
-  const tx = (STATE.transactions || []).find(t => t.id === id); if (!tx) return;
-  const cats = getAllCategories().filter(c => !c.type || c.type === 'both' || c.type === (tx.type === 'income' ? 'income' : 'expense'));
-  const name = (tx.description || '').trim();
-  const same = name ? (STATE.transactions || []).filter(t => t.id !== id && (t.description || '').trim().toLowerCase() === name.toLowerCase()).length : 0;
-  openModal('🏷️ Change category', `
-    <p class="qc-for">${name ? `For <b>${esc(name)}</b> · ${fmt(tx.amount)}` : fmt(tx.amount)}</p>
-    ${same ? `<label class="qc-same"><input type="checkbox" id="qc-same" checked/><span>Also move the other <b>${same}</b> "${esc(name)}" entr${same > 1 ? 'ies' : 'y'} &amp; remember it for new ones</span></label>` : ''}
-    <div class="qc-grid">${cats.map(c => `
-      <button class="qc-chip ${c.name === tx.category ? 'on' : ''}" onclick="applyQuickCat('${id}','${escJs(c.name)}')">
-        <span class="qc-ic" style="background:${catColor(c.name)}">${catIconHtml(c.name)}</span><span class="qc-nm">${esc(c.name)}</span>
-      </button>`).join('')}</div>
-    <button class="btn-secondary qc-detail" onclick="closeModal();openCategoryDetail('${escJs(tx.category || 'Other')}')">See all ${esc(tx.category || 'Other')} spending →</button>`);
-  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (_) {} }
-}
-function applyQuickCat(id, cat) {
-  const tx = (STATE.transactions || []).find(t => t.id === id); if (!tx) return;
-  const sameOn = document.getElementById('qc-same')?.checked;
-  tx.category = cat;
-  tx.icon = getAllCategories().find(c => c.name === cat)?.icon || tx.icon;
-  let n = 0;
-  if (tx.description && (sameOn || !document.getElementById('qc-same'))) n = applyCategoryToSameName(tx.description, cat, id, false);
-  saveState();
-  closeModal();
-  toast(`Moved to ${cat}${n ? ` · ${n} more updated` : ''} ✓`, 'success');
-  if (tx.type !== 'income') _budgetAlertCheck(cat);
-  if (typeof navigate === 'function') navigate(currentPage || 'transactions', true);
-}
-
-// ══════════════════════════════════════════════════════════
 // 6. QUICK ACTIONS (launch links / home-screen shortcuts)
 // ══════════════════════════════════════════════════════════
 function _runLaunchAction() {

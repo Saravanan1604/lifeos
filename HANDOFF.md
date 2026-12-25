@@ -3,7 +3,7 @@
 **Read this first in every new session.** It explains what the app is, where it
 runs, how to change it safely, how to check a change, and what is still open.
 
-*Last updated: build **755** · 25 Dec 2026.*
+*Last updated: build **756** · 25 Dec 2026.*
 
 Other docs:
 - `LIFEOS_APP_AND_DEPLOYMENT.md` — deploy details and the **build-by-build history table** (one row per build).
@@ -60,6 +60,7 @@ Other docs:
 | `js/autocat.js` | **One place that picks a category from a name** (`autoCategory(text, type)`, `autoCatName`). To teach the app a new shop or word, add it to `_AC_LIST` and an example to `tools/category-test.js`. Only general brands and words, never personal names. |
 | `js/transfers.js` | **Your own money moving is never an expense** (bank → bank, cash, credit card bill). `ownMove(text, type, opt)` decides; `addTransfer / dropTransfer / addTransfers` save (in `STATE.bankTransfers`, outside `STATE.transactions`); the add screen's Transfer tab; `openOwnFix()` moves old entries. What the user says about a name is kept in `STATE.ownNames`. |
 | `js/dupes.js` | **The same payment saved twice** (also with another name or a date up to 5 days apart). `_dpLook(a, b)` decides: 2 = the same, 1 = ask, null = two payments. `dupeAsk(tx, isNew, isOld)` for one typed entry; `dupeMatch(rows)` + `_impDupes(p)` for the import rows; `dupesFound()` / `openDupes()` for the saved list (Home card, Check my data). Answers live in `STATE.dupeNames` (synced). A new way to save entries must ask here first. The question `#dp-sheet` sits above every pop-up; only `#app-lock` is higher |
+| `js/select.js` | **Choose, swipe, sort and delete entries.** Hold a row or swipe right = select (`recStartSelect`, bar `#sel-bar`: Category · Account · Tag · Delete); swipe left = Category + Delete; on a PC the buttons show under the mouse. `delEntries(ids)` is the **only** way to delete entries: it gives the balance back, shows Undo and keeps them 30 days in "Recently deleted" (`STATE.trash`, synced, `openBin()`). "Fix" = `openFixCats()`: what is still in Other, grouped by name. Test: `tools/select-test.js` (real touches) |
 | `js/money.js` | **One place for money maths:** `Money.amt / isIncome / isSpend / isFixed / split / totals / monthTotals / byCategory / mismatches`. Use it, don't re-sum by hand. |
 | `js/core.js` | `navigate(page)` → `_renderPage` switch (the route list), drawer, page swipe (Home ↔ Analytics ↔ Assets) |
 | `js/init.js` | Bootstrap, theme |
@@ -104,6 +105,8 @@ Other docs:
 - **Page zoom:** some pages have CSS zoom (Investments 0.6, Budget 0.6, Banks 0.7, Home 0.85). Use `_pk.done`, or compensate with `zoom: 1/z`, or new blocks render tiny.
 - **CSS that "doesn't apply":** an older rule with `!important` or an `#id` is winning. Use the `body:not(#_cx):not(#_cy)` booster, and add `#page-container` if needed.
 - **After a save, stay on the same page:** `cleanup.js` wraps `renderFinance` / `renderRecordsMyMoney`, and `detail2.js` wraps `renderInvestments`.
+- **Refresh without a blink:** `navigate(page, true)` puts `no-anim` on `#page-container` and finishes the entrance animations (`_settle` in `core.js`). The class stays until another page opens; taking it off earlier starts them all again.
+- **Long lists:** no CSS `:has()` that looks through the transaction list (one tick took 0.6 s with 1,100 entries). **A slide of our own** must stop `touchmove` while it runs (`_swOwn` in `select.js`), otherwise Android swallows the next tap.
 - **The owner's style preferences:** clean, modern, colourful, animated; plain-language labels ("₹X left", "updated 3 days ago"); fewer numbers per card. They dislike duplicated information and cluttered cards.
 
 ---

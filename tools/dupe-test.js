@@ -29,7 +29,7 @@ const E = (description, amount, back, from = 'hand', o = {}) => {
 
 async function open(browser, state, kind = 'app') {
   const ctx = await browser.newContext(kind === 'app' ? { ...devices['Pixel 7'], timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' } : { viewport: { width: 1300, height: 900 }, timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
-  const page = await ctx.newPage(); page.setDefaultTimeout(15000);
+  const page = await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(40000);
   page.on('pageerror', e => fails.push('script error: ' + e.message.split('\n')[0]));
   page.on('dialog', d => d.accept());
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort());

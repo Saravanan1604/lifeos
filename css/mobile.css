@@ -3866,62 +3866,6 @@ html.is-app .mm-row {
 html.is-app .mm-row.sel {
   background: rgba(0, 201, 167, 0.14) !important;
 }
-html.is-app .mm-check {
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 2px solid var(--glass-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  color: #fff;
-}
-html.is-app .mm-check.on {
-  background: #00c9a7;
-  border-color: #00c9a7;
-}
-html.is-app .mm-selbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  background: linear-gradient(135deg, #00c9a7, #6366f1);
-  color: #fff;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-html.is-app .mm-selbar .mm-selx {
-  background: rgba(255, 255, 255, 0.25);
-  border: none;
-  color: #fff;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font-size: 1.4rem;
-  cursor: pointer;
-}
-html.is-app .mm-selbar .mm-selcount {
-  flex: 1;
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-html.is-app .mm-selbar .mm-selact {
-  background: rgba(255, 255, 255, 0.22);
-  border: none;
-  color: #fff;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-html.is-app .mm-selbar .mm-selact.del {
-  background: rgba(239, 68, 68, 0.85);
-}
 /* build 147 â€” per-day expense total on the right of the date header */
 html.is-app .mm-day {
   display: flex !important;
@@ -4012,14 +3956,6 @@ html.is-app .mm-rowwrap .mm-row {
   will-change: transform;
 }
 /* hold-open action drawer revealed on swipe-left (TradingView style) */
-html.is-app .mm-row-actions {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 0;
-  display: flex;
-  align-items: stretch;
-}
 html.is-app .mm-recur-ic {
   width: 15px;
   height: 15px;
@@ -4028,45 +3964,12 @@ html.is-app .mm-recur-ic {
   stroke-width: 2.4;
   display: inline-block;
 }
-html.is-app .mm-row-actions.right {
-  right: 0;
-}
-html.is-app .mm-row-actions.left {
-  left: 0;
-}
-html.is-app .mm-row-actions .mm-act {
-  width: 78px;
-  border: none;
-  cursor: pointer;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-html.is-app .mm-row-actions .mm-act svg.lucide {
-  width: 30px;
-  height: 30px;
-}
-html.is-app .mm-row-actions .mm-act-del {
-  background: #ef4444;
-}
-html.is-app .mm-row-actions .mm-act:active {
-  filter: brightness(1.15);
-}
 html.is-app body.light .mm-rowwrap .mm-row,
 html.is-app body.light .mm-rowwrap .mm-row {
   background: #ffffff;
 }
 /* build 151 â€” visual cue when a row is "armed" (held) for swipe edit/delete */
-html.is-app .mm-row.armed {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-  transform: scale(1.02);
-  border-radius: 12px;
-}
 /* build 152 â€” fix select-mode mess: hide swipe reveal + solid selected rows */
-html.is-app .mymoney-records.selmode .mm-row {
-  transform: none !important;
-}
 html.is-app .mm-row.sel {
   background: var(--bg) !important;
   box-shadow: inset 4px 0 0 #00c9a7;
@@ -4076,15 +3979,7 @@ html.is-app body.light .mm-row.sel {
   background: #eafaf6 !important;
   box-shadow: inset 4px 0 0 #00c9a7;
 }
-html.is-app .mm-check {
-  margin-right: 4px;
-}
 /* the selection action bar sits under Filter & Sort now */
-html.is-app .mm-selbar {
-  position: static !important;
-  border-radius: 16px;
-  margin: 4px 14px 6px;
-}
 /* build 153 â€” disable double-tap-to-zoom inside the app (keeps scroll & swipe) */
 html.is-app,
 html.is-app body,
@@ -6012,8 +5907,7 @@ html.is-app .mm-ic svg.lucide {
   color: #fff;
   stroke: #fff;
 }
-html.is-app .mm-cbtn svg.lucide,
-html.is-app .mm-selact svg.lucide {
+html.is-app .mm-cbtn svg.lucide {
   width: 1.25rem;
   height: 1.25rem;
   vertical-align: -0.18em;
@@ -6517,27 +6411,6 @@ html.is-app .mm-subhead-title {
   color: var(--text);
   letter-spacing: .2px;
 }
-html.is-app .mm-subhead-filter {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-html.is-app .mm-subhead-filter svg.lucide {
-  width: 26px;
-  height: 26px;
-}
-html.is-app .mm-subhead-filter.on {
-  background: linear-gradient(135deg, #00c9a7, #6366f1);
-  color: #fff;
-  border-color: transparent;
-}
 /* view options inside the filter modal */
 html.is-app #modal-overlay .rf-views {
   display: flex;
@@ -6819,14 +6692,6 @@ html.is-app .mymoney-records .mm-subhead {
   background: var(--bg);
   padding-top: 8px;
   padding-bottom: 8px;
-}
-html.is-app .mymoney-records.selmode .mm-selbar {
-  position: sticky;
-  top: 70px;
-  z-index: 44;
-  background: var(--bg);
-  padding-top: 6px;
-  padding-bottom: 6px;
 }
 #rec-top-btn {
   display: none;
@@ -9054,12 +8919,6 @@ html.is-app .page-customize-btn {
    select mode the only highlight should be the green bar on
    actually-selected rows (.mm-row.sel).
    ============================================================ */
-html.is-app .mymoney-records.selmode .mm-row:active,
-html.is-app .mymoney-records.selmode .mm-row:focus,
-html.is-app .mymoney-records.selmode .mm-row:not(.sel) {
-  background: transparent !important;
-  box-shadow: none !important;
-}
 /* ============================================================
    build 426 â€” fix select-mode red reveal + kill blue press bar
    build 425 made unselected rows transparent in select mode,
@@ -9072,19 +8931,7 @@ html.is-app .mm-row:active {
   background: var(--bg) !important;
 }
 /* select mode: hide the swipe action drawer entirely + keep rows opaque */
-html.is-app .mymoney-records.selmode .mm-row-actions {
-  display: none !important;
-}
-html.is-app .mymoney-records.selmode .mm-row:not(.sel),
-html.is-app .mymoney-records.selmode .mm-row:not(.sel):active {
-  background: var(--bg) !important;
-  box-shadow: none !important;
-}
 /* selected row keeps the green highlight */
-html.is-app .mymoney-records.selmode .mm-row.sel {
-  background: rgba(0, 201, 167, 0.14) !important;
-  box-shadow: inset 4px 0 0 #00c9a7 !important;
-}
 /* ============================================================
    build 430 â€” Category detail page (tap a row's category icon)
    ============================================================ */
@@ -9277,18 +9124,6 @@ html.is-app .spov-right svg { width: 28px !important; height: 28px !important; }
 html.is-app .mm-ring-btn {
   animation: ringBtnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   animation-delay: 0.1s;
-}
-html.is-app .mm-subhead .mm-subhead-filter:nth-child(1) {
-  animation: filterBtnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: 0.18s;
-}
-html.is-app .mm-subhead .mm-subhead-filter:nth-child(2) {
-  animation: filterBtnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: 0.26s;
-}
-html.is-app .mm-subhead .mm-subhead-filter:nth-child(3) {
-  animation: filterBtnPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: 0.34s;
 }
 @keyframes ringBtnPop {
   0% { opacity: 0; transform: translateY(-50%) scale(0.3); }
@@ -11975,15 +11810,6 @@ html.is-app .mymoney-records .mm-month-chev {
   font-size: 18px !important;
 }
 /* 3. Filter buttons (select · AI · sliders) — shrink ~50% */
-html.is-app .mm-subhead-filter {
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: 9px !important;
-}
-html.is-app .mm-subhead-filter svg.lucide {
-  width: 15px !important;
-  height: 15px !important;
-}
 html.is-app .mm-subhead-title {
   font-size: 1rem !important;
 }
@@ -12113,53 +11939,6 @@ html.is-app .mm-total-switch input:checked+span::before {
   transform: translateX(10px) !important;
 }
 /* 11. Selection action bar fixes (Records Page select mode) */
-html.is-app .mymoney-records.selmode .mm-selbar {
-  background: var(--glass) !important;
-  border: 1px solid var(--glass-border) !important;
-  color: var(--text) !important;
-  border-radius: 12px !important;
-  padding: 6px 10px !important;
-  margin: 6px 14px 8px !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
-}
-html.is-app .mm-selbar .mm-selx {
-  background: var(--glass-border) !important;
-  color: var(--text) !important;
-  width: 32px !important;
-  height: 32px !important;
-  font-size: 0.95rem !important;
-  line-height: 1 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-html.is-app .mm-selbar .mm-selcount {
-  color: var(--text) !important;
-  font-size: 0.95rem !important;
-  font-weight: 700 !important;
-}
-html.is-app .mm-selbar .mm-selact {
-  background: var(--glass-border) !important;
-  color: var(--text) !important;
-  padding: 6px 12px !important;
-  border-radius: 8px !important;
-  font-size: 0.85rem !important;
-  font-weight: 700 !important;
-  height: 32px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-}
-html.is-app .mm-selbar .mm-selact.del {
-  background: rgba(239, 68, 68, 0.85) !important;
-  color: #fff !important;
-}
-html.is-app .mm-selbar .mm-selact svg {
-  width: 14px !important;
-  height: 14px !important;
-  vertical-align: middle !important;
-}
 /* 12. Records Filter modal styling overrides (compact sizing) */
 html.is-app #modal-overlay .rf-modal .form-group {
   margin-bottom: 10px !important;
@@ -12188,13 +11967,6 @@ html.is-app #modal-overlay .rf-modal .modal-actions {
   margin-top: 14px !important;
 }
 /* 13. AI Fix modal styling overrides (compact sizing) */
-html.is-app #modal-overlay:has(#gem-prompt) .form-group {
-  margin-bottom: 8px !important;
-}
-html.is-app #modal-overlay:has(#gem-prompt) .form-label {
-  font-size: 0.95rem !important;
-  margin-bottom: 4px !important;
-}
 html.is-app #modal-overlay #gem-prompt,
 html.is-app #modal-overlay #gem-answer {
   font-size: 0.85rem !important;
@@ -12202,17 +11974,6 @@ html.is-app #modal-overlay #gem-answer {
   min-height: 80px !important;
   border-radius: 10px !important;
   line-height: 1.4 !important;
-}
-html.is-app #modal-overlay:has(#gem-prompt) p {
-  font-size: 0.9rem !important;
-  line-height: 1.4 !important;
-  margin-bottom: 8px !important;
-}
-html.is-app #modal-overlay:has(#gem-prompt) .btn-secondary.btn-sm {
-  padding: 6px 12px !important;
-  border-radius: 8px !important;
-  font-size: 0.85rem !important;
-  min-height: 30px !important;
 }
 /* 14. Modal action button compact overrides */
 html.is-app #modal-overlay .modal-actions button {
@@ -12250,13 +12011,6 @@ html.is-app #modal-overlay .rf-modal .input-row {
   white-space: nowrap !important;
 }
 /* 18. Swipe row actions: reduce red delete area and trash icon size */
-html.is-app .mm-row-actions .mm-act {
-  width: 58px !important;
-}
-html.is-app .mm-row-actions .mm-act svg.lucide {
-  width: 20px !important;
-  height: 20px !important;
-}
 /* 19. Offline bottom toast popup size reduction */
 html.is-app .toast {
   font-size: 0.95rem !important;
@@ -15197,11 +14951,6 @@ html.is-app body:not(#_cx):not(#_cy) #page-container[data-page="spending"] > *, 
 html.is-app body:not(#_cx):not(#_cy) #sb-header-add-btn { background: var(--cx-pri) !important; box-shadow: 0 6px 14px -6px var(--cx-pri) !important; }
 html.is-app body:not(#_cx):not(#_cy) .sb-segmented-control { background: var(--cx-chip) !important; }
 /* selection bar: one line, theme colours */
-html.is-app body:not(#_cx):not(#_cy) .mm-selbar { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: nowrap !important; background: var(--cx-card) !important; border: 1px solid var(--cx-line) !important; border-radius: 16px !important; }
-html.is-app body:not(#_cx):not(#_cy) .mm-selcount { white-space: nowrap !important; flex: 1 1 auto; font-weight: 800 !important; color: var(--cx-ink) !important; }
-html.is-app body:not(#_cx):not(#_cy) .mm-selbar .mm-selact { background: var(--cx-chip) !important; color: var(--cx-ink) !important; white-space: nowrap !important; }
-html.is-app body:not(#_cx):not(#_cy) .mm-selbar .mm-selact.del { background: var(--cx-exp) !important; color: #fff !important; }
-html.is-app body:not(#_cx):not(#_cy) .mm-subhead-filter.on { background: var(--cx-pri) !important; color: #fff !important; border-color: var(--cx-pri) !important; }
 /* Upcoming (app) */
 html.is-app body:not(#_cx):not(#_cy) .up-sub { font-size: 13.5px; color: var(--cx-ink2); margin: -6px 12px 12px; }
 html.is-app body:not(#_cx):not(#_cy) .up-g { display: flex; justify-content: space-between; margin: 14px 16px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; font-weight: 800; color: var(--cx-ink2); }
@@ -15821,10 +15570,6 @@ html.is-app body:not(#_cx):not(#_cy) .am-tx small { font-size: 12px; color: var(
 html.is-app body:not(#_cx):not(#_cy) .am-row:has(.t-exp) .am-tx b { color: var(--cx-exp); }
 html.is-app body:not(#_cx):not(#_cy) .am-chev { width: 17px; height: 17px; color: var(--cx-mute); }
 /* trend cards (bank / card / cash) */
-html.is-app body:not(#_cx):not(#_cy) .glass-card:has(> div canvas#bank-trend-chart, > div canvas#cc-trend-chart, > div canvas#cash-trend-chart) { background: var(--cx-card) !important; border: 1px solid var(--cx-line) !important; border-radius: 24px !important; box-shadow: var(--cx-shadow, none) !important; }
-html.is-app body:not(#_cx):not(#_cy) .glass-card:has(canvas#bank-trend-chart, canvas#cc-trend-chart, canvas#cash-trend-chart) > div { background: transparent !important; }
-html.is-app body:not(#_cx):not(#_cy) .glass-card:has(canvas#bank-trend-chart, canvas#cc-trend-chart, canvas#cash-trend-chart) .section-title { font-size: 18px !important; font-weight: 800 !important; color: var(--cx-ink) !important; }
-html.is-app body:not(#_cx):not(#_cy) .glass-card:has(canvas#bank-trend-chart, canvas#cc-trend-chart, canvas#cash-trend-chart) .section-title span { font-size: 13px !important; font-weight: 700 !important; color: var(--cx-pri-tx, var(--cx-pri)) !important; background: color-mix(in srgb, var(--cx-pri) 12%, transparent); padding: 3px 10px; border-radius: 999px; }
 html.is-app body:not(#_cx):not(#_cy) button[onclick^="setTrendPeriod"] { padding: 7px 14px !important; border-radius: 999px !important; border: 1px solid var(--cx-line) !important; background: var(--cx-chip) !important; color: var(--cx-ink2) !important; font-size: 13px !important; font-weight: 700 !important; }
 html.is-app body:not(#_cx):not(#_cy) button.tr-tg.on { background: var(--cx-pri) !important; border-color: transparent !important; color: #fff !important; }
 /* ================= build 700 — Categories + its popups ================= */
@@ -16032,23 +15777,8 @@ html.is-desk body:not(#_cx):not(#_cy) #sidebar .nav-item.active, html.is-desk bo
 html.is-desk body.light:not(#_cx):not(#_cy) #sidebar .nav-item.active { background: color-mix(in srgb, var(--cx-pri) 12%, #fff) !important; }
 /* ================= build 708 — selection bar + filter popup ================= */
 /* floating selection bar above the bottom navigation */
-html.is-app body:not(#_cx):not(#_cy) .sb2 { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 9000; display: flex; align-items: center; gap: 6px; width: min(392px, calc(100% - 20px)); padding: 6px 6px 6px 8px; border-radius: 20px; background: rgba(21,31,51,.94); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 20px 44px -16px rgba(0,0,0,.7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); animation: ntIn .3s cubic-bezier(.2,1.3,.4,1); }
-html.is-app body.light:not(#_cx):not(#_cy) .sb2 { background: rgba(255,255,255,.97); border-color: #E7E9F2; box-shadow: 0 20px 44px -18px rgba(24,34,56,.35); }
-html.is-desk body:not(#_cx):not(#_cy) .sb2 { left: calc(var(--dl) + var(--dw) / 2); bottom: 28px; }
-html.is-app body:not(#_cx):not(#_cy) .sb2 button { min-height: 0 !important; margin: 0 !important; font-family: inherit; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-x { width: 38px !important; height: 38px !important; padding: 0 !important; border-radius: 12px !important; border: 0 !important; background: var(--cx-chip) !important; display: grid; place-items: center; flex-shrink: 0; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-x svg { width: 18px; height: 18px; color: var(--cx-ink) !important; }
-html.is-app body:not(#_cx):not(#_cy) .sb2 .mm-selcount { flex: 1; min-width: 0; font-size: 14.5px !important; font-weight: 800 !important; color: var(--cx-ink) !important; white-space: nowrap; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-all { padding: 8px 10px !important; border: 0 !important; background: none !important; font-size: 13px !important; font-weight: 700 !important; color: var(--cx-pri-tx, var(--cx-pri)) !important; white-space: nowrap; width: auto !important; height: auto !important; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-act { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 58px !important; height: auto !important; padding: 6px 0 !important; border-radius: 12px !important; border: 0 !important; background: var(--cx-chip) !important; color: var(--cx-ink) !important; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-act svg { width: 17px; height: 17px; color: inherit !important; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-act small { font-size: 10.5px !important; font-weight: 700; color: inherit !important; }
-html.is-app body:not(#_cx):not(#_cy) .sb2-act.del { background: var(--cx-exp-bg) !important; color: var(--cx-exp) !important; }
 /* checkboxes in select mode */
-html.is-app body:not(#_cx):not(#_cy) .mm-list .mm-check { width: 22px !important; height: 22px !important; min-width: 22px !important; border-radius: 7px !important; border: 2px solid var(--cx-line) !important; background: transparent !important; font-size: 13px !important; font-weight: 900; color: #fff !important; display: grid !important; place-items: center !important; line-height: 1 !important; margin: 0 !important; }
-html.is-app body:not(#_cx):not(#_cy) .mm-list .mm-check.on { background: var(--cx-pri) !important; border-color: var(--cx-pri) !important; }
 html.is-app body:not(#_cx):not(#_cy) .mm-list .mm-row.sel { background: color-mix(in srgb, var(--cx-pri) 10%, var(--cx-card)) !important; }
-html.is-app body:not(#_cx):not(#_cy) .selmode .mm-list { margin-bottom: 70px !important; }
 /* filter popup */
 html.is-app body:not(#_cx):not(#_cy) .f2 { display: flex; flex-direction: column; gap: 10px; }
 html.is-app body:not(#_cx):not(#_cy) .f2 button { font-family: inherit; min-height: 0 !important; margin: 0 !important; width: auto !important; height: auto !important; }
@@ -17147,7 +16877,7 @@ html.is-app body:not(#_cx):not(#_cy) .imp { background: var(--cx-card); border: 
 html.is-app body:not(#_cx):not(#_cy) .imp .form-input { min-height: 44px !important; margin: 0; border-radius: 12px; font-size: 14.5px !important; padding: 0 10px !important; background: var(--cx-chip) !important; border: 1px solid var(--cx-line) !important; color: var(--cx-ink) !important; }
 html.is-app body:not(#_cx):not(#_cy) .imp .imp-name { font-size: 15.5px !important; font-weight: 700; }
 html.is-app body:not(#_cx):not(#_cy) .imp-b .imp-date { flex: 0 0 142px; font-size: 13.5px !important; padding: 0 8px !important; }
-html.is-app body:not(#_cx):not(#_cy) #modal-overlay .modal-box .modal-body:has(> .imp-ready) > :not(.imp-ready):not([id$="-status"]) { display: none !important; }
+html.is-app body:not(#_cx):not(#_cy) #modal-overlay .modal-box .modal-body > .imp-old { display: none !important; }
 html.is-app body:not(#_cx):not(#_cy) .imp-foot { position: sticky; bottom: -18px; z-index: 3; margin: 4px 0 -18px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); border: none; border-top: 1px solid var(--cx-line); border-radius: 0; background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
 html.is-app body:not(#_cx):not(#_cy) .imp-foot button { flex: 0 0 auto; width: auto !important; min-height: 48px !important; padding: 0 24px !important; margin: 0 !important; }
 html.is-app body:not(#_cx):not(#_cy) .imp-x { width: 44px; height: 44px; min-height: 0 !important; border-radius: 12px; background: color-mix(in srgb, var(--cx-exp) 12%, transparent); color: var(--cx-exp); padding: 0; }
@@ -17244,3 +16974,118 @@ html.is-app body:not(#_cx):not(#_cy) .dp-ans button, html.is-app body:not(#_cx):
 html.is-app body:not(#_cx):not(#_cy) .dp-ans button.on { background: var(--cx-pri); border-color: var(--cx-pri); color: #fff; }
 html.is-app body:not(#_cx):not(#_cy) .dp-ft { padding: 12px 16px 14px; border-top: 1px solid var(--cx-line); background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
 html.is-app body:not(#_cx):not(#_cy) .dp-go { min-height: 50px !important; padding: 0 22px; border-radius: 16px; background: var(--cx-pri); color: #fff; font-size: 15px; }
+
+/* ============================================================
+   build 756: choose, swipe, sort and delete entries (js/select.js)
+   ============================================================ */
+/* the three buttons above the list */
+html.is-app body:not(#_cx):not(#_cy) .mymoney-records .mm-subhead { flex-wrap: wrap; gap: 10px; padding: 10px 14px !important; }
+html.is-app body:not(#_cx):not(#_cy) .mm-subhead-title { flex: 1 1 auto; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sbs { display: flex; gap: 8px; flex: 1 1 300px; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sb { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px !important; margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--cx-line); border-radius: 15px; background: var(--cx-card); box-shadow: var(--cx-shadow); color: var(--cx-ink); font-size: 14.5px; font-weight: 700; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sb svg { width: 19px; height: 19px; color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .mm-sb em { min-width: 24px; padding: 3px 7px; border-radius: 12px; background: var(--cx-warn-bg); color: var(--cx-warn); font-style: normal; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sb.on, html.is-app body:not(#_cx):not(#_cy) .selmode .mm-sb.sel { background: var(--cx-pri); border-color: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sb.on svg, html.is-app body:not(#_cx):not(#_cy) .selmode .mm-sb.sel svg { color: #fff; }
+html.is-desk body:not(#_cx):not(#_cy) .mm-sbs { flex: 0 0 auto; }
+html.is-desk body:not(#_cx):not(#_cy) .mm-sb { flex: 0 0 auto; min-height: 44px !important; padding: 0 16px !important; }
+html.is-app body:not(#_cx):not(#_cy) #row-tip { margin: 0 16px 10px; font-size: 13px; color: var(--cx-ink2); }
+html.is-app.selecting #row-tip { visibility: hidden; }   /* keeps its place, so the list does not move */
+html.is-app body:not(#_cx):not(#_cy) .cd-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 10px; }
+html.is-app body:not(#_cx):not(#_cy) .cd-sec .catdet-section { margin: 0 !important; }
+html.is-app body:not(#_cx):not(#_cy) .cd-sec .mm-sb { flex: 0 0 auto; min-height: 44px !important; }
+html.is-app body:not(#_cx):not(#_cy) .catdet-tx-mid { flex: 1; min-width: 0; }
+/* a row slides over its buttons */
+html.is-app body:not(#_cx):not(#_cy) .mm-rowwrap { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.is-app body:not(#_cx):not(#_cy) .mm-rowwrap > :last-child { position: relative; z-index: 1; background: var(--cx-card) !important; transition: transform .22s cubic-bezier(.25,.8,.3,1); }
+html.is-app body:not(#_cx):not(#_cy) .mm-sw { position: absolute; inset: 1px 0; z-index: 0; display: flex; justify-content: flex-end; background: #C62F3E; }
+html.is-app body:not(#_cx):not(#_cy) .mm-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 78px; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0; border-radius: 0; background: #C62F3E; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .mm-act.cat { background: #6D3BEA; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sw svg { width: 21px; height: 21px; flex-shrink: 0; color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .mm-sw-sel { position: absolute; inset: 0 auto 0 0; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; font-size: 12.5px; font-weight: 700; visibility: hidden; opacity: .65; transition: transform .15s, opacity .15s; }
+html.is-app body:not(#_cx):not(#_cy) .to-r .mm-sw { background: #6D3BEA; }
+html.is-app body:not(#_cx):not(#_cy) .to-r .mm-act { visibility: hidden; }
+html.is-app body:not(#_cx):not(#_cy) .to-r .mm-sw-sel { visibility: visible; }
+html.is-app body:not(#_cx):not(#_cy) .go .mm-sw-sel { opacity: 1; transform: scale(1.1); }
+/* PC: the same buttons on the row under the mouse */
+html.is-app body:not(#_cx):not(#_cy) .mm-hov { display: inline-flex; gap: 6px; flex-shrink: 0; }
+html.is-app body:not(#_cx):not(#_cy) .mm-hov button { width: 36px; height: 36px; min-height: 0 !important; margin: 0; padding: 0 !important; display: grid; place-items: center; border: 1px solid var(--cx-line); border-radius: 11px; background: var(--cx-card); color: var(--cx-ink2); cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .mm-hov button:hover { background: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .mm-hov .del { color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .mm-hov .del:hover { background: #C62F3E; color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .mm-hov svg { width: 18px; height: 18px; color: inherit; }
+/* select mode: ticks, days, the bar in place of the bottom menu */
+html.is-app body:not(#_cx):not(#_cy) .selmode .mm-rowwrap > :last-child::before, html.is-app body:not(#_cx):not(#_cy) .selmode .mm-list .mm-day > span:first-child::before { content: ''; flex: 0 0 24px; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--cx-mute); border-radius: 50%; background: center / 15px no-repeat; }
+html.is-app body:not(#_cx):not(#_cy) .selmode .mm-rowwrap > .sel::before, html.is-app body:not(#_cx):not(#_cy) .selmode .mm-list .mm-day.sel > span:first-child::before { border-color: var(--cx-pri); background-color: var(--cx-pri); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+html.is-app body:not(#_cx):not(#_cy) .selmode .mm-rowwrap > .sel { background: color-mix(in srgb, var(--cx-pri) 11%, var(--cx-card)) !important; }
+html.is-app body:not(#_cx):not(#_cy) .selmode .mm-list .mm-day { min-height: 44px; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .selmode .mm-list .mm-day > span:first-child { display: flex; align-items: center; gap: 12px; }
+html.is-app.selecting #bottom-nav, html.is-app.selecting #fab-add { visibility: hidden !important; }
+html.is-app.selecting:not(.is-desk) body:not(#_cx):not(#_cy) #page-container { padding-bottom: 190px !important; }
+html.is-app.selecting:not(.is-desk) #nt-wrap { bottom: calc(env(safe-area-inset-bottom, 0px) + 156px); }
+html.is-app body:not(#_cx):not(#_cy) #sel-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--cx-line); border-radius: 24px 24px 0 0; background: var(--cx-card); box-shadow: 0 -16px 40px -20px rgba(0,0,0,.45); animation: selUp .2s cubic-bezier(.2,.8,.2,1); }
+html.is-desk body:not(#_cx):not(#_cy) #sel-bar { left: calc(var(--dl) + var(--dw) / 2); right: auto; bottom: 24px; width: 560px; margin-left: -280px; padding-bottom: 14px; border: 1px solid var(--cx-line); border-radius: 24px; box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); }
+@keyframes selUp { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.is-app body:not(#_cx):not(#_cy) #sel-bar { animation: none; } }
+html.is-app body:not(#_cx):not(#_cy) .sel-top { display: flex; align-items: center; gap: 12px; }
+html.is-app body:not(#_cx):not(#_cy) .sel-x { width: 44px; height: 44px; min-height: 0 !important; margin: 0; padding: 0 !important; display: grid; place-items: center; border: 0; border-radius: 14px; background: var(--cx-chip); color: var(--cx-ink); cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .sel-x svg { width: 20px; height: 20px; }
+html.is-app body:not(#_cx):not(#_cy) .sel-n { flex: 1; min-width: 0; }
+html.is-app body:not(#_cx):not(#_cy) .sel-n b { display: block; font-size: 16px; font-weight: 800; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .sel-n span { font-size: 13.5px; font-weight: 600; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .sel-all { min-height: 44px !important; margin: 0; padding: 0 12px !important; border: 0; border-radius: 14px; background: none; color: var(--cx-pri-tx, var(--cx-pri)); font-size: 14.5px; font-weight: 700; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .sel-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+html.is-app body:not(#_cx):not(#_cy) .sel-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 64px !important; margin: 0; padding: 0 !important; border: 0; border-radius: 16px; background: var(--cx-chip); color: var(--cx-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .sel-act svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .sel-act.del { background: var(--cx-exp-bg); color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .sel-act.del svg { color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .sel-act:disabled { opacity: .45; cursor: default; }
+/* the sheets: Category, Account, Tag, Fix categories, Recently deleted (base in styles.css) */
+html.is-app body:not(#_cx):not(#_cy) .sl .dp-ic { background: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .sl .qc-grid { max-height: none; overflow: visible; }
+html.is-app body:not(#_cx):not(#_cy) .sl .qc-chip.on { border-color: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .sl-seg { background: var(--cx-chip); }
+html.is-app body:not(#_cx):not(#_cy) .sl-seg button { min-height: 44px !important; padding: 0 8px !important; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .sl-seg .on { background: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .sl-row { border-color: var(--cx-line); border-radius: 16px; background: var(--cx-card); color: var(--cx-ink); justify-content: flex-start !important; }
+html.is-app body:not(#_cx):not(#_cy) .sl-row.on { border-color: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .sl-row > svg { color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .sl-ic { background: var(--cx-chip); color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .sl-ic svg { width: 20px; height: 20px; }
+html.is-app body:not(#_cx):not(#_cy) .sl-t b { color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .sl-t small, html.is-app body:not(#_cx):not(#_cy) .fx-h small { color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .sl-b { min-height: 44px !important; margin: 0; padding: 0 14px !important; border-color: var(--cx-line); border-radius: 14px; background: var(--cx-chip); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .sl-b.del { background: var(--cx-exp-bg); border-color: transparent; color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .sl-wide { min-height: 48px !important; margin-top: 14px; white-space: normal !important; }
+html.is-app body:not(#_cx):not(#_cy) .sl-form .form-input { min-height: 50px !important; margin: 0; border: 1px solid var(--cx-line) !important; border-radius: 16px; background: var(--cx-card) !important; color: var(--cx-ink) !important; font-size: 16px !important; }
+html.is-app body:not(#_cx):not(#_cy) .sl-chips button { min-height: 44px !important; padding: 0 16px !important; border-color: var(--cx-line); background: var(--cx-card); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .fx-g { border-color: var(--cx-line); border-radius: 18px; background: var(--cx-card); }
+html.is-app body:not(#_cx):not(#_cy) .fx-g.on { border-color: color-mix(in srgb, var(--cx-pri) 50%, var(--cx-line)); }
+html.is-app body:not(#_cx):not(#_cy) .fx-m { min-height: 52px !important; margin: 0; padding: 0 !important; justify-content: flex-start !important; text-align: left !important; background: none; color: var(--cx-ink); box-shadow: none; }
+html.is-app body:not(#_cx):not(#_cy) .fx-t { border-color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .fx-g.on .fx-t { border-color: var(--cx-pri); background: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .fx-c { min-height: 46px !important; margin: 0; padding: 0 10px 0 7px !important; border-color: var(--cx-line); background: var(--cx-chip); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .fx-c.no { padding-left: 14px !important; border-color: var(--cx-pri); background: none; color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .fx-c .qc-ic { width: 30px; height: 30px; } html.is-app body:not(#_cx):not(#_cy) .fx-c .qc-ic svg { width: 16px; height: 16px; color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .fx-ai { min-height: 60px !important; border-color: var(--cx-line); border-radius: 18px; background: var(--cx-card); color: var(--cx-ink); justify-content: flex-start !important; text-align: left !important; }
+html.is-app body:not(#_cx):not(#_cy) .fx-ai svg { width: 20px; height: 20px; color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .fx-ai small { color: var(--cx-ink2); white-space: normal !important; }
+html.is-app body:not(#_cx):not(#_cy) .fx-m small, html.is-app body:not(#_cx):not(#_cy) .fx-c > span { white-space: normal !important; line-height: 1.25; }
+html.is-app body:not(#_cx):not(#_cy) .fx-h b { font-size: 16.5px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .f2-bin { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 0; padding: 0 14px; border: 1px solid var(--cx-line); border-radius: 16px; background: none; color: var(--cx-ink); font-size: 14.5px !important; font-weight: 700 !important; justify-content: flex-start !important; }
+/* the ✕ of every pop-up looks the same, but a finger may land 9 px next to it */
+html.is-app body:not(#_cx):not(#_cy) .modal-close { position: relative; }
+html.is-app body:not(#_cx):not(#_cy) .modal-close::after { content: ''; position: absolute; inset: -9px; }
+/* the Filter sheet: every button is big enough for a finger */
+html.is-app body:not(#_cx):not(#_cy) .f2 :is(.f2-foot button, .f2-bin) { min-height: 50px !important; width: 100% !important; }
+html.is-app body:not(#_cx):not(#_cy) .f2 .f2-seg button { min-height: 44px !important; }
+html.is-app body:not(#_cx):not(#_cy) .f2 :is(.f2-chips, .f2-cats) button { min-height: 40px !important; padding: 0 14px !important; }
+html.is-app body:not(#_cx):not(#_cy) .f2 .f2-jump { min-height: 40px; }
+html.is-app body:not(#_cx):not(#_cy) .f2-bin svg { width: 19px; height: 19px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .f2-bin em { margin-left: auto; font-style: normal; color: var(--cx-ink2); }
+/* Undo: easy to read, easy to hit */
+html.is-app body:not(#_cx):not(#_cy) #undo-snack { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: min(400px, calc(100% - 24px)); box-sizing: border-box; max-width: none; padding: 6px 6px 6px 18px !important; border-radius: 18px !important; justify-content: space-between; background: #1B2440; font-size: 15px !important; font-weight: 600; }
+html.is-app body:not(#_cx):not(#_cy) #undo-snack span { white-space: normal !important; }
+html.is-app body:not(#_cx):not(#_cy) #undo-snack button { min-height: 46px !important; margin: 0; padding: 0 18px !important; border-radius: 13px; background: rgba(255,255,255,.14); color: #A7F3D0; font-size: 15px !important; font-weight: 800; }
+html.is-app body:has(#undo-snack.show) #nt-wrap { bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); }
+html.is-desk body:not(#_cx):not(#_cy) #undo-snack { left: calc(var(--dl) + var(--dw) / 2); bottom: 28px; }

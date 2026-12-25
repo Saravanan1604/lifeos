@@ -302,7 +302,7 @@ function renderCategoriesApp() {
       tail: x.isDefault ? '' : `<button class="ct-ed" onclick="event.stopPropagation();openEditCategoryModal('${x.id}')" aria-label="Edit"><i data-lucide="pencil"></i></button>` }); };
   c.innerHTML = `<div class="pk">
     ${_pk.head({ title: 'Categories', sub: 'Sort your money so reports and budgets make sense', action: { label: 'New', on: 'openAddCategoryModal()' } })}
-    ${weak ? `<button class="ct-ai" onclick="openGeminiCategorize()"><span><i data-lucide="sparkles"></i></span><div><b>${weak} entries are in “Other”</b><small>Sort them automatically with AI</small></div><i data-lucide="chevron-right"></i></button>` : ''}
+    ${weak ? `<button class="ct-ai" onclick="openFixCats()"><span><i data-lucide="wand-2"></i></span><div><b>${_selN(weak)} in “Other”</b><small>Put them in the right category</small></div><i data-lucide="chevron-right"></i></button>` : ''}
     <div class="ct-tools">
       <button onclick="openMergeCategoriesModal()"><i data-lucide="git-merge"></i>Merge</button>
       <button onclick="openManageTypesModal('asset')"><i data-lucide="trending-up"></i>Asset types</button>
@@ -328,9 +328,9 @@ function renderCategoriesApp() {
   tag('openEditCategoryModal', 'catform');
   tag('openGeminiCategorize', 'aifix', b => {
     const pr = document.getElementById('gem-prompt'); const prompt = pr ? pr.value : '';
-    const n = ((b.querySelector('p b') || {}).textContent || '0');
+    const n = fixCount();
     b.innerHTML = `<div class="af">
-      <div class="af-hero"><b>${_pk.e(n)}</b><span>entries in “Other”</span><small>Let Gemini or ChatGPT sort them for you — free, 1 minute.</small></div>
+      <div class="af-hero"><b>${n}</b><span>${n === 1 ? 'entry' : 'entries'} in “Other”</span><small>Let Gemini or ChatGPT sort them for you — free, 1 minute.</small></div>
       <div class="af-step"><span class="af-n">1</span><div><b>Copy the request</b><small>It lists your entries and your categories.</small>
         <div class="af-btns"><button class="p" onclick="navigator.clipboard.writeText(document.getElementById('gem-prompt').value).then(()=>toast('Copied — now open Gemini','success'))"><i data-lucide="copy"></i>Copy</button>
         <button onclick="window.open('https://gemini.google.com/app','_blank')"><i data-lucide="external-link"></i>Open Gemini</button></div>

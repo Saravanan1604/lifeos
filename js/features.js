@@ -637,6 +637,7 @@ document.addEventListener('keydown', e => {
     closeFab();
     closeNotifPanel();
     closeShortcutsPanel();
+    if (_recSelectMode && !e.target.closest('#dp-sheet')) recCancelSelect();
   }
 });
 

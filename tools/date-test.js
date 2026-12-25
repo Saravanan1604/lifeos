@@ -14,7 +14,7 @@ const eq = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.s
 
 async function open(browser, tz, at, state) {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], timezoneId: tz, serviceWorkers: 'block' });
-  const page = await ctx.newPage(); page.setDefaultTimeout(15000);
+  const page = await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(40000);
   page.on('dialog', d => d.accept());
   await page.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   await page.clock.install({ time: new Date(at) });

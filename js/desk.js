@@ -29,16 +29,16 @@ function setWebLayout(mode) {
     pc.style.setProperty('margin-right', '0', 'important');
     split();
   }
-  // Home → two columns: money + transactions on the left, today / budget / chart on the right
+  // Home → two columns: money + transactions on the left, every card (today, chart, budget, reminders) on the right
   function split() {
     const rec = document.querySelector('#page-container .mymoney-records');
-    if (!rec || rec.querySelector(':scope > .dk-main')) return;
+    if (!rec || rec.querySelector('.dk-grid')) return;
     const main = document.createElement('div'); main.className = 'dk-main';
     const side = document.createElement('div'); side.className = 'dk-side';
-    const pick = sel => rec.querySelector(':scope > ' + sel);
-    ['.mm-hero', '.hx-qa', '.qa', '.mm-subhead', '.mm-list'].forEach(s => { const e = pick(s); if (e) main.appendChild(e); });
-    ['.hx-card.td', '.hx-budget', '#hx-analytics', '.hx-card'].forEach(s => { const e = pick(s); if (e) side.appendChild(e); });
-    const bar = pick('.mm-monthbar');
+    const bar = rec.querySelector(':scope > .mm-monthbar'), all = [...rec.children].filter(e => e !== bar);
+    main.append(...all.filter(e => e.matches('.mm-hero, .hx-qa, .qa, .mm-subhead, .mm-list')));
+    const first = ['dc-home', 'td', 'hx-an'], at = e => { const i = first.findIndex(c => e.classList.contains(c)); return i < 0 ? first.length : i; };
+    side.append(...all.filter(e => e.parentElement !== main).sort((a, b) => at(a) - at(b)));
     const grid = document.createElement('div'); grid.className = 'dk-grid'; grid.append(main, side);
     if (bar) bar.after(grid); else rec.prepend(grid);
   }
@@ -68,7 +68,7 @@ function setWebLayout(mode) {
   const start = () => {
     fit(); sideExtras();
     const pc = document.getElementById('page-container');
-    if (pc) new MutationObserver(() => split()).observe(pc, { childList: true, subtree: false });
+    if (pc) new MutationObserver(() => { split(); if (pc.classList.contains('no-anim')) _settle(pc); }).observe(pc, { childList: true, subtree: false });   // moved cards would make their entrance again
     new MutationObserver(() => sideExtras()).observe(document.getElementById('sidebar') || document.body, { childList: true, subtree: true });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

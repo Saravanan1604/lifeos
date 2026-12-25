@@ -33,8 +33,10 @@ const GUIDE_TOPICS = [
         'Older ones: tap the notice on Home, or Settings → <b>Check my data</b>. <b>Undo</b> brings a copy back.'],
     go: 'openDupes()' },
   { ic: 'pencil', t: 'Edit, delete & recategorise', k: 'edit delete swipe category same name',
-    b: ['<b>Tap</b> a transaction to edit it.', '<b>Swipe</b> it sideways to reveal Edit / Delete.',
-        '<b>Long-press</b> to select several, then change category or delete together.',
+    b: ['<b>Tap</b> a transaction to edit it.', '<b>Swipe left</b> for Category and Delete. <b>Swipe right</b> to select it.',
+        '<b>Press and hold</b> (or tap <b>Select</b>) to choose several: tap the rows, or a day to take the whole day. Then change the category, account or tag, or delete them together.',
+        'Every change shows <b>Undo</b>. Deleted entries stay in <b>Settings → Recently deleted</b> for 30 days.',
+        '<b>Fix</b> puts the entries in “Other” in the right category, all at once.',
         'Tap the <b>coloured circle</b> to change category in one tap — every entry with the <b>same name</b> moves too, and new ones are remembered.'],
     go: "navigate('transactions')" },
   { ic: 'search', t: 'Search like you talk', k: 'search filter find',
@@ -132,8 +134,8 @@ function renderGuideApp() {
       <div class="hx-card gd-gest">
         <p class="hx-t">Gestures</p>
         <div class="gd-g"><span>Tap</span><p>open / edit a transaction</p></div>
-        <div class="gd-g"><span>Swipe</span><p>reveal Edit / Delete on a row</p></div>
-        <div class="gd-g"><span>Long-press</span><p>select many rows</p></div>
+        <div class="gd-g"><span>Swipe a row</span><p>left: Category, Delete · right: select</p></div>
+        <div class="gd-g"><span>Press and hold</span><p>select many rows</p></div>
         <div class="gd-g"><span>Pull down</span><p>sync now (on Home)</p></div>
         <div class="gd-g"><span>Tap a bar</span><p>see its exact amount</p></div>
       </div>

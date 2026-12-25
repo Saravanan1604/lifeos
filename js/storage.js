@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 755;
+const APP_BUILD = 756;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -38,6 +38,7 @@ const DB = {
       bankTransfers: [],       // [{ id, from, to, kind, amount, date, time, note, side }]  from/to = 'bank:ID' | 'card:ID' | 'cash:ID' | '' (older ones: fromId/toId = bank ids)
       creditCards: [],
       creditCardHistory: [],   // [{ id, cardId, outstanding, prevOutstanding, date, note, createdAt }]
+      trash: [],               // [{ id, at, t: the entry, linked, own }]  "Recently deleted", 30 days (js/select.js)
       deletedIds: [],          // tombstones: [{ id, at }]  lets deletions sync across devices
       customPages: [],         // [{ id, name, icon, order }]  user-created custom pages
       customPageLayouts: {}    // { custom_page_xxx: { cardKey: { order, hidden, size } } }
@@ -96,7 +97,7 @@ function saveState() {
     try {
       const prev = JSON.parse(lastSavedStr);
       STATE.deletedIds = STATE.deletedIds || [];
-      const tombId = new Set(STATE.deletedIds.map(d => d.id));
+      const tombId = new Map(STATE.deletedIds.map(d => [d.id, d]));
       const resurrected = new Set();
       LIVE_SYNC_KEYS.forEach(k => {
         if (k === 'deletedIds' || !Array.isArray(STATE[k])) return;
@@ -119,10 +120,10 @@ function saveState() {
         });
         // Auto-tombstone: present last save, gone now → deleted.
         prevArr.forEach(item => {
-          if (item && item.id && !curIds.has(item.id) && !tombId.has(item.id)) {
-            STATE.deletedIds.push({ id: item.id, at: now });
-            tombId.add(item.id);
-          }
+          if (!item || !item.id || curIds.has(item.id)) return;
+          const d = tombId.get(item.id) || { id: item.id };
+          d.at = now;   // deleted, brought back and deleted again: the last time counts
+          if (!tombId.has(item.id)) { STATE.deletedIds.push(d); tombId.set(item.id, d); }
         });
       });
       if (resurrected.size) STATE.deletedIds = STATE.deletedIds.filter(d => !resurrected.has(d.id));
@@ -264,7 +265,7 @@ const LIVE_SYNC_KEYS = [
   'customAssetTypes', 'customLoanTypes', 'xp', 'level', 'streak',
   'unlockedAchievements', 'deletedIds', 'notes',
   'recurring', 'customCategories', 'customPages',
-  'purchases', 'splits', 'dismissedSubs', 'txTemplates', 'netWorthHistory', 'celebratedGoals', 'feedbackLog', 'recurringTx'
+  'trash', 'purchases', 'splits', 'dismissedSubs', 'txTemplates', 'netWorthHistory', 'celebratedGoals', 'feedbackLog', 'recurringTx'
 ];
 // Build 753: data that is not a list of items. Each value syncs on its own and the
 // newest edit wins (STATE.valueEdits). The number says how many levels deep the values are.

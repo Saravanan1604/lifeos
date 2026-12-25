@@ -36,3 +36,5 @@ jobs:
         run: node tools/transfer-test.js
       - name: Check that the same payment is not counted twice, and that the app asks
         run: node tools/dupe-test.js
+      - name: Check select, swipe, delete, Undo and Fix categories (with real touches)
+        run: node tools/select-test.js

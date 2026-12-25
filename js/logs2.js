@@ -147,6 +147,7 @@ function openStorage() {
     <p class="sg-note">Your data is kept in this phone's browser storage, which has a fixed limit. If it fills up, new entries can't be saved on the phone.</p>
     <button class="sg-btn" onclick="tidyLogsNow()"><i data-lucide="list-collapse"></i><span><b>Tidy old log entries</b><small>${S.logCount.toLocaleString('en-IN')} entries · keeps one per account per day after 60 days. Balances don't change.</small></span></button>
     ${S.receiptCount ? `<button class="sg-btn" onclick="removeOldReceipts()"><i data-lucide="image-minus"></i><span><b>Remove receipt photos older than 1 year</b><small>${S.receiptCount} photos saved. The transactions stay.</small></span></button>` : ''}
+    ${_binLive().length ? `<button class="sg-btn" onclick="closeModal();openBin()"><i data-lucide="trash-2"></i><span><b>Empty “Recently deleted”</b><small>${_selN(_binLive().length)} · ${mb(JSON.stringify(STATE.trash).length)}</small></span></button>` : ''}
     <button class="sg-btn" onclick="closeModal();openBackupChoice(typeof _canDriveApi==='function'&&_canDriveApi()?'gdrive':'drive')"><i data-lucide="cloud-upload"></i><span><b>Back up first</b><small>Save a copy before removing anything</small></span></button>
   </div>`);
   if (typeof _lucideRefresh === 'function') _lucideRefresh();
@@ -171,7 +172,7 @@ function storageSaveFailed() {
   if (typeof isDemoMode === 'function' && isDemoMode()) return;
   setTimeout(() => { try {
     const today = Money.ymd(new Date());
-    if (localStorage.getItem('lifeos_tidy_day') !== today) { localStorage.setItem('lifeos_tidy_day', today); tidyLogs(60); }
+    if (localStorage.getItem('lifeos_tidy_day') !== today) { localStorage.setItem('lifeos_tidy_day', today); tidyLogs(60); binTidy(); }
     const p = storageInfo().pct; if (p >= 85 && typeof toast === 'function') toast(`Phone storage for atworth is ${p}% full — open Settings › Storage`, 'warning');
   } catch (_) {} }, 8000);
 })();

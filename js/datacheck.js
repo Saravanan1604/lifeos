@@ -35,11 +35,7 @@ function dcFixDate(id, date) {
 const _dcSame = t => [Money.day(t), t.type, Money.amt(t), (t.description || '').trim().toLowerCase(), t.category].join('|');
 function dcDropCopies(id) {
   const t = (STATE.transactions || []).find(x => x.id === id); if (!t) return;
-  const drop = STATE.transactions.filter(x => x !== t && _dcSame(x) === _dcSame(t));
-  if (!drop.length || !confirm(`Keep one "${t.description || t.category}" and delete the other ${drop.length}? Linked account balances are corrected too.`)) return;
-  drop.forEach(_reverseTxFromAccount);
-  const gone = new Set(drop); STATE.transactions = STATE.transactions.filter(x => !gone.has(x));
-  saveState(); toast(`${drop.length} copies deleted ✓`, 'success'); renderDataCheck();
+  delEntries(STATE.transactions.filter(x => x !== t && _dcSame(x) === _dcSame(t)).map(x => x.id));
 }
 function dataCheckItems() {
   const out = [], ign = _dcIgnored(), S = v => (typeof _asShort === 'function' ? _asShort(v) : fmt(v));

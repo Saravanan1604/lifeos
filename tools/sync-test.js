@@ -112,6 +112,17 @@ const CASES = {
     is(p, 'answered on one phone: the other does not ask again', [await A.run(see), await B.run(see), await B.run(() => Object.values(STATE.dupeNames).sort())], [[3, 0, 1000], [3, 0, 1000], ['no', 'no', 'same']]);
     await quiet('duplicates', p);
   },
+  'deleted on one phone, brought back on the other': async p => {
+    const { A, B } = p, see = () => [STATE.transactions.map(t => t.description).sort(), STATE.bankAccounts[0].balance, (STATE.trash || []).length];
+    await A.run(() => [['Tea', 20], ['Petrol', 300]].forEach(([n, a]) => { openTxPad('expense'); Object.assign(_pad, { expr: String(a), notes: n, date: '2026-12-23', source: 'bank:b1', category: 'Food' }); padSave(); })); await A.sync(); await B.sync();
+    await B.run(() => delEntries(STATE.transactions.map(t => t.id))); await B.sync(); await A.sync();
+    is(p, 'gone on both, and in "Recently deleted" on both', [await A.run(see), await B.run(see)], [[[], 1000, 2], [[], 1000, 2]]);
+    await A.run(() => binRestore('bin_' + STATE.trash.find(x => x.t.description === 'Petrol').t.id)); await A.sync(); await B.sync();
+    is(p, 'back on both, paid once', [await A.run(see), await B.run(see)], [[['Petrol'], 700, 1], [['Petrol'], 700, 1]]);
+    await B.run(() => delEntries(STATE.transactions[0].id)); await B.sync(); await A.sync(); await A.run(() => binEmpty()); await A.sync(); await B.sync();
+    is(p, 'deleted again, then the bin is emptied', [await A.run(see), await B.run(see)], [[[], 1000, 0], [[], 1000, 0]]);
+    await quiet('bin', p);
+  },
   'pausing a bill or deleting it on one phone': async p => {
     const { A, B, srv } = p;
     await A.run(() => { const t = STATE.transactions.find(t => t.description === 'Rent'); if (t) deleteTx(t.id); STATE.recurring[0].enabled = false; saveState(); }); await A.sync(); await B.sync(); await A.sync();
@@ -149,7 +160,7 @@ const BILL = { ...acct, recurring: [{ id: 'r1', type: 'expense', amount: 100, ca
 const START = { 'the old repeating list, and a server that is asleep': { recurringTx: [{ id: 'm1', type: 'expense', amount: 30, category: 'Food', description: 'Milk', frequency: 'monthly', nextDate: DAY, _u: 1 }] },
   'achievements are given once': { unlockedAchievements: ['first_tx'], transactions: [{ id: 't1', type: 'expense', amount: 1, date: '2026-12-01', category: 'Food' }] },
   'assistant chat': { chatHistory: [{ role: 'user', content: 'old', time: '9:00', v2: true }] }, 'category rules and tag budgets': { categoryRules: { 'a|b swiggy': 'Food' } },
-  'the same payment typed on one phone, imported on the other': acct,
+  'the same payment typed on one phone, imported on the other': acct, 'deleted on one phone, brought back on the other': acct,
   'the same bill is not added by both phones': BILL, 'the credit card bill is a transfer, and only one': { ...BILL, creditCards: [{ id: 'c1', bankName: 'ICICI', lastFour: '1009', outstanding: 500, limit: 1000 }], recurring: [{ ...BILL.recurring[0], description: 'ICICI credit card bill' }] }, 'pausing a bill or deleting it on one phone': BILL, 'signing in on a new phone': { ...BILL, habits: [{ id: 'w', name: 'Water', target: 8 }] }, 'both phones spend from one account while offline': acct };
 
 (async () => {
