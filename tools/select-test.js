@@ -11,8 +11,9 @@
 // ============================================================
 const { chromium, devices } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3333/index.html';
-const fails = []; let n = 0;
-const eq = (name, got, want) => { n++; const g = JSON.stringify(got), w = JSON.stringify(want); if (g !== w) fails.push(`${name}\n      got  ${String(g).slice(0, 300)}\n      want ${String(w).slice(0, 300)}`); };
+const fails = [], names = []; let n = 0;
+setTimeout(() => { console.log(`❌ stopped: still not done after 2 minutes. The last checks were: ${names.slice(-10).join(' · ')}${fails.length ? '\n   - ' + fails.join('\n   - ') : ''}`); process.exit(1); }, 120000).unref();
+const eq = (name, got, want) => { n++; names.push(name); const g = JSON.stringify(got), w = JSON.stringify(want); if (g !== w) fails.push(`${name}\n      got  ${String(g).slice(0, 300)}\n      want ${String(w).slice(0, 300)}`); };
 const day = back => new Date(Date.now() + 5.5 * 3600e3 - back * 864e5).toISOString().slice(0, 10);
 
 // ICICI 50,000 · SBI 20,000 · card 12,000 · cash 1,500 were typed 40 days ago; `link` = entries that moved a balance since then

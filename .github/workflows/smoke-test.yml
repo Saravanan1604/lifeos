@@ -16,7 +16,7 @@ jobs:
           node-version: '20'
       - name: Install the test browser (only for this check — not part of the app)
         run: |
-          npm install --no-save playwright@1.47.2
+          npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Serve the app
         run: python3 -m http.server 3333 &
