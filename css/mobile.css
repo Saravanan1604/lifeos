@@ -4622,7 +4622,7 @@ body:has(#txpad) .mobile-menu-btn {
 html.is-app #modal-overlay .modal-body p,
 html.is-app #modal-overlay .modal-body small,
 html.is-app #modal-overlay .modal-body li {
-  color: #475569 !important;
+  color: var(--cx-ink2, #475569) !important;
 }
 /* build 178 â€” balanced subcategory row + Google-style filled keypad */
 /* edit mode: subcategory spans full width (no empty half) */
@@ -16174,12 +16174,12 @@ html.is-app body:not(#_cx):not(#_cy) .total-budget-progress-card > div:first-chi
 html.is-app body:not(#_cx):not(#_cy) .total-budget-progress-card .category-progress-bg { height: 16px !important; border-radius: 10px !important; background: var(--cx-chip) !important; margin-top: 8px; }
 html.is-app body:not(#_cx):not(#_cy) .total-budget-progress-card p { font-size: 23px !important; color: var(--cx-ink2) !important; }
 /* ================= build 711 — data check ================= */
-html.is-app body:not(#_cx):not(#_cy) .dc-home { display: flex !important; align-items: center; gap: 12px; width: 100%; padding: 12px 14px !important; text-align: left; border: 1px solid color-mix(in srgb, var(--cx-exp) 35%, var(--cx-line)) !important; background: var(--cx-exp-bg) !important; cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .dc-home { display: flex !important; align-items: center; gap: 12px; width: calc(100% - 24px); padding: 12px 14px !important; text-align: left; border: 1px solid color-mix(in srgb, var(--cx-exp) 35%, var(--cx-line)) !important; background: var(--cx-exp-bg) !important; cursor: pointer; }
 html.is-app body:not(#_cx):not(#_cy) .dc-home > span { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--cx-exp); color: #fff; flex-shrink: 0; }
 html.is-app body:not(#_cx):not(#_cy) .dc-home > span svg { width: 19px; height: 19px; color: #fff !important; }
 html.is-app body:not(#_cx):not(#_cy) .dc-home > div { flex: 1; min-width: 0; }
 html.is-app body:not(#_cx):not(#_cy) .dc-home b { display: block; font-size: 15px; font-weight: 800; color: var(--cx-ink); }
-html.is-app body:not(#_cx):not(#_cy) .dc-home small { font-size: 12.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dc-home small { display: block; font-size: 12.5px; line-height: 1.4; white-space: normal; color: var(--cx-ink2); }
 html.is-app body:not(#_cx):not(#_cy) .dc-home > svg { width: 18px; height: 18px; color: var(--cx-mute); }
 html.is-app body:not(#_cx):not(#_cy) .dc { display: flex; flex-direction: column; gap: 10px; }
 html.is-app body:not(#_cx):not(#_cy) #modal-body .dc-lead { margin: 0 0 4px !important; font-size: 13.5px !important; line-height: 1.5 !important; color: var(--cx-ink2) !important; }
@@ -17156,3 +17156,52 @@ html.is-app body:not(#_cx):not(#_cy) .imp.todo { border-color: var(--cx-warn, #b
 html.is-app body:not(#_cx):not(#_cy) .imp.todo .imp-cat { border: 2px solid var(--cx-warn, #b45309) !important; }
 html.is-app body:not(#_cx):not(#_cy) .imp-sorted { position: sticky; top: 0; z-index: 3; min-height: 48px; font-size: 14.5px; color: var(--cx-ink); background: var(--cx-card); margin: 0 0 8px; padding: 4px 0; }
 html.is-app body:not(#_cx):not(#_cy) .imp-sorted button { min-height: 44px !important; padding: 0 16px; font-size: 14px; background: var(--cx-warn, #b45309); color: #fff; }
+
+/* ============================================================
+   build 754: own transfers. The add screen's Transfer tab, the
+   neutral rows in the lists, import rows, the "Own transfers" fixer
+   ============================================================ */
+html.is-app body:not(#_cx):not(#_cy) .px-seg button { padding: 0 4px; gap: 5px; }
+html.is-app body:not(#_cx):not(#_cy) .px-seg button.on.tra, html.is-app body:not(#_cx):not(#_cy) .px-save.tra { background: var(--cx-pri); color: #fff; box-shadow: 0 6px 14px -8px var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .px-amt.tra input { color: var(--cx-pri-tx, var(--cx-pri)) !important; }
+html.is-app body:not(#_cx):not(#_cy) .px-rows > :first-child { border-top: 1px solid var(--cx-line); }
+html.is-app body:not(#_cx):not(#_cy) .px-rows > #pad-own { border-top: none; }
+html.is-app body:not(#_cx):not(#_cy) .px-del { color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .px-ends { display: flex; align-items: stretch; }
+html.is-app body:not(#_cx):not(#_cy) .px-ends > div { flex: 1; min-width: 0; }
+html.is-app body:not(#_cx):not(#_cy) .px-ends > div > :first-child { border-top: none; }
+html.is-app body:not(#_cx):not(#_cy) .px-end { min-height: 62px !important; padding-right: 6px; }
+html.is-app body:not(#_cx):not(#_cy) .px-end .px-v > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+html.is-app body:not(#_cx):not(#_cy) .px-end .px-v small { display: block; font-size: 12px; font-weight: 600; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .px-swap { flex: 0 0 48px; min-height: 0 !important; border: none; border-left: 1px solid var(--cx-line); border-radius: 0; background: transparent; color: var(--cx-pri-tx, var(--cx-pri)); display: flex; align-items: center; justify-content: center; }
+html.is-app body:not(#_cx):not(#_cy) .px-swap svg { width: 20px; height: 20px; }
+html.is-app body:not(#_cx):not(#_cy) .px-own { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 16px; background: color-mix(in srgb, var(--cx-inc) 12%, var(--cx-card)); color: var(--cx-ink); font-size: 13.5px; line-height: 1.45; }
+html.is-app body:not(#_cx):not(#_cy) .px-own svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .px-ask { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--cx-line); background: color-mix(in srgb, var(--cx-warn, #b45309) 12%, var(--cx-card)); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .px-ask > svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--cx-warn, #b45309); }
+html.is-app body:not(#_cx):not(#_cy) .px-ask span { flex: 1; min-width: 0; }
+html.is-app body:not(#_cx):not(#_cy) .px-ask b { display: block; font-size: 14px; }
+html.is-app body:not(#_cx):not(#_cy) .px-ask small { display: block; font-size: 12.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .px-ask button { min-height: 44px !important; min-width: 52px; padding: 0 14px; border: none; border-radius: 12px; background: var(--cx-pri); color: #fff; font-size: 14px; font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .px-ask button.no { background: var(--cx-chip); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .mm-amt.own, html.is-app body:not(#_cx):not(#_cy) .si-amt.own { color: var(--cx-ink2) !important; }
+html.is-app body:not(#_cx):not(#_cy) .imp-own { margin: 8px 0 0; font-size: 13.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .imp-own svg { width: 18px; height: 18px; color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .imp-own button { min-height: 44px !important; padding: 0 16px; font-size: 14px; background: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .own-p { font-size: 14px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .own-h { font-size: 14.5px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .own-g { padding: 12px 12px 12px 4px; gap: 0 4px; border: 1px solid var(--cx-line); border-radius: 18px; background: var(--cx-card); box-shadow: var(--cx-shadow); }
+html.is-app body:not(#_cx):not(#_cy) .own-ck { width: 44px; height: 44px; margin-top: -8px; display: flex; align-items: center; justify-content: center; position: relative; }
+html.is-app body:not(#_cx):not(#_cy) .own-ck input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; }
+html.is-app body:not(#_cx):not(#_cy) .own-ck span { width: 26px; height: 26px; border-radius: 9px; border: 2px solid var(--cx-mute); background: var(--cx-card); position: relative; }
+html.is-app body:not(#_cx):not(#_cy) .own-ck input:checked + span { background: var(--cx-pri); border-color: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .own-ck input:checked + span::after { content: ''; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+html.is-app body:not(#_cx):not(#_cy) .own-ck input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--cx-pri) 45%, transparent); outline-offset: 2px; }
+html.is-app body:not(#_cx):not(#_cy) .own-m > b { font-size: 15px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .own-m small { font-size: 12.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .own-to { font-size: 13.5px; color: var(--cx-ink2); margin-top: 8px; padding-left: 10px; }
+html.is-app body:not(#_cx):not(#_cy) .own-to .form-input { min-height: 44px !important; margin: 0; padding: 0 10px !important; border-radius: 12px; font-size: 14px !important; background: var(--cx-chip) !important; border: 1px solid var(--cx-line) !important; color: var(--cx-ink) !important; }
+html.is-app body:not(#_cx):not(#_cy) .own-to button { min-height: 44px !important; padding: 0 10px !important; border-radius: 12px; border: 1px solid var(--cx-line); color: var(--cx-ink2); font-size: 13.5px !important; }
+html.is-app body:not(#_cx):not(#_cy) .own-r { font-size: 15px; } html.is-app body:not(#_cx):not(#_cy) .own-r.exp { color: var(--cx-exp); } html.is-app body:not(#_cx):not(#_cy) .own-r.inc { color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .own-foot { position: sticky; bottom: -18px; z-index: 3; margin: 8px 0 -18px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--cx-line); background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .own-foot button { flex: 0 0 auto; width: auto !important; min-height: 48px !important; padding: 0 24px !important; margin: 0 !important; }

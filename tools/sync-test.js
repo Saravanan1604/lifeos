@@ -91,6 +91,17 @@ const CASES = {
     is(p, 'after the sync there is one, charged once (A)', await A.run(see), [1, 900, '2027-01-24']); is(p, '… and on B', await B.run(see), [1, 900, '2027-01-24']);
     await quiet('bills', p);
   },
+  'the credit card bill is a transfer, and only one': async p => {
+    const { A, B } = p, see = () => [STATE.transactions.length, STATE.bankTransfers.length, STATE.bankAccounts[0].balance, STATE.creditCards[0].outstanding];
+    is(p, 'both phones add it offline', [await A.run(see), await B.run(see)], [[0, 1, 900, 400], [0, 1, 900, 400]]);
+    await A.sync(); await B.sync(); await A.sync();
+    is(p, 'after the sync there is one, paid once', [await A.run(see), await B.run(see)], [[0, 1, 900, 400], [0, 1, 900, 400]]);
+    await A.run(() => { ownLearn('Mani', 'bank:b1'); saveState(); }); await A.sync(); await B.sync();
+    is(p, 'what you said about a name reaches the other phone', await B.run(() => STATE.ownNames.mani), 'bank:b1');
+    await B.run(() => { deleteTransfer(STATE.bankTransfers[0].id); }); await B.sync(); await A.sync();
+    is(p, 'deleted on one phone: gone on both, the money is back', [await A.run(see), await B.run(see)], [[0, 0, 1000, 500], [0, 0, 1000, 500]]);
+    await quiet('card bill', p);
+  },
   'pausing a bill or deleting it on one phone': async p => {
     const { A, B, srv } = p;
     await A.run(() => { const t = STATE.transactions.find(t => t.description === 'Rent'); if (t) deleteTx(t.id); STATE.recurring[0].enabled = false; saveState(); }); await A.sync(); await B.sync(); await A.sync();
@@ -128,7 +139,7 @@ const BILL = { ...acct, recurring: [{ id: 'r1', type: 'expense', amount: 100, ca
 const START = { 'the old repeating list, and a server that is asleep': { recurringTx: [{ id: 'm1', type: 'expense', amount: 30, category: 'Food', description: 'Milk', frequency: 'monthly', nextDate: DAY, _u: 1 }] },
   'achievements are given once': { unlockedAchievements: ['first_tx'], transactions: [{ id: 't1', type: 'expense', amount: 1, date: '2026-12-01', category: 'Food' }] },
   'assistant chat': { chatHistory: [{ role: 'user', content: 'old', time: '9:00', v2: true }] }, 'category rules and tag budgets': { categoryRules: { 'a|b swiggy': 'Food' } },
-  'the same bill is not added by both phones': BILL, 'pausing a bill or deleting it on one phone': BILL, 'signing in on a new phone': { ...BILL, habits: [{ id: 'w', name: 'Water', target: 8 }] }, 'both phones spend from one account while offline': acct };
+  'the same bill is not added by both phones': BILL, 'the credit card bill is a transfer, and only one': { ...BILL, creditCards: [{ id: 'c1', bankName: 'ICICI', lastFour: '1009', outstanding: 500, limit: 1000 }], recurring: [{ ...BILL.recurring[0], description: 'ICICI credit card bill' }] }, 'pausing a bill or deleting it on one phone': BILL, 'signing in on a new phone': { ...BILL, habits: [{ id: 'w', name: 'Water', target: 8 }] }, 'both phones spend from one account while offline': acct };
 
 (async () => {
   const browser = await chromium.launch();

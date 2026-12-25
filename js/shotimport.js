@@ -92,21 +92,23 @@ function shotImportRead() {
     const c = (g && g.by === 'you' && catOk(g.cat, r.type)) || (said && !/^other/i.test(said.name) ? said : null) || (g && catOk(g.cat, r.type));   // your own choice, then Gemini's, then the shop list
     const acc = accs.find(a => r.account && (a.l.toLowerCase().includes(r.account.toLowerCase()) || r.account.toLowerCase().includes(a.l.toLowerCase().replace(' card', ''))));
     const dup = tx.some(t => Money.day(t) === r.date && Math.abs(Money.amt(t) - r.amount) < 0.01 && (t.type === 'income') === (r.type === 'income'));
-    return { ...r, category: c ? c.name : (r.type === 'income' ? 'Other Income' : 'Other'), source: acc ? acc.v : '', dup, on: !dup };
+    const m = ownMove(r.name, r.type, { source: acc ? acc.v : '' });   // your own money moving (js/transfers.js)
+    return { ...r, category: c ? c.name : (r.type === 'income' ? 'Other Income' : 'Other'), source: acc ? acc.v : '', dup, on: !dup, ask: m, own: m && m.sure ? { ...m } : null };
   });
   _siReview();
 }
 
 function _siReview() {
   const cats = typeof getAllCategories === 'function' ? getAllCategories() : [], accs = _siAccounts();
-  const sel = _si.rows.filter(r => r.on), out = sel.filter(r => r.type !== 'income').reduce((s, r) => s + r.amount, 0), inn = sel.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+  const sel = _si.rows.filter(r => r.on), sum = inc => sel.filter(r => !r.own && (r.type === 'income') === inc).reduce((s, r) => s + r.amount, 0), out = sum(false), inn = sum(true);
   const dups = _si.rows.filter(r => r.dup).length;
   const row = (r, i) => `<div class="si-r ${r.on ? '' : 'off'} ${r.dup ? 'dup' : ''}">
     <label class="si-ck"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="_si.rows[${i}].on=this.checked;_siReview()"><span></span></label>
     <div class="si-m">
-      <div class="si-t"><b>${_siE(r.name)}</b><button class="si-amt ${r.type}" onclick="_siFlip(${i})" title="Tap to switch expense / income">${r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</button></div>
-      <small>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.dup ? ' · <em>already in your records?</em>' : ''}</small>
-      <div class="si-sel"><select onchange="_siPick(${i},this.value)">${cats.filter(c => c.type === 'both' || c.type === r.type || !c.type).map(c => `<option ${c.name === r.category ? 'selected' : ''}>${_siE(c.name)}</option>`).join('')}</select>
+      <div class="si-t"><b>${_siE(r.name)}</b><button class="si-amt ${r.own ? 'own' : r.type}" onclick="_siFlip(${i})" title="Tap to switch expense / income">${r.own ? '⇄ ' : r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</button></div>
+      <small>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.dup ? ' · <em>already in your records?</em>' : ''}${r.own ? ' · own money, not counted' : ''}</small>
+      ${r.ask && !r.own && !r.said ? `<div class="imp-own"><i data-lucide="arrow-left-right"></i><span>${r.ask.kind === 'card' ? 'Your card bill?' : 'Your own account?'}</span><button onclick="_siPick(${i},'own')">Yes, don't count</button></div>` : ''}
+      <div class="si-sel">${r.own ? `<select aria-label="Other account" onchange="_siEnd(${i},this.value)">${_tfOptions(r.own[r.type === 'income' ? 'from' : 'to'], 'Other account')}<option value="no">Not a transfer</option></select>` : `<select onchange="_siPick(${i},this.value)">${cats.filter(c => c.type === 'both' || c.type === r.type || !c.type).map(c => `<option ${c.name === r.category ? 'selected' : ''}>${_siE(c.name)}</option>`).join('')}<option value="own">⇄ Own transfer</option></select>`}
         <select onchange="_si.rows[${i}].source=this.value"><option value="">No account</option>${accs.map(a => `<option value="${a.v}" ${a.v === r.source ? 'selected' : ''}>${_siE(a.l)}</option>`).join('')}</select></div>
     </div></div>`;
   openModal('Check before adding', `<div class="af si">
@@ -120,17 +122,29 @@ function _siReview() {
   if (typeof _lucideRefresh === 'function') _lucideRefresh();
 }
 
-function _siFlip(i) { const r = _si.rows[i]; r.type = r.type === 'income' ? 'expense' : 'income'; r.picked = false; r.category = autoCatName(r.name, r.type); _siReview(); }
+function _siFlip(i) { const r = _si.rows[i]; if (r.own) { r.own = null; r.said = true; return _siReview(); } r.type = r.type === 'income' ? 'expense' : 'income'; r.picked = false; r.category = autoCatName(r.name, r.type); _siReview(); }
 function _siPick(i, cat) {   // the same name in the other rows follows
-  const r = _si.rows[i], key = _acKey(r.name); r.category = cat; r.picked = true;
+  const r = _si.rows[i], key = _acKey(r.name);
+  if (cat === 'own') {
+    _si.rows.forEach(o => { if (o === r || (!o.said && key && _acKey(o.name) === key)) { const inn = o.type === 'income'; o.said = true; o.own = o.ask ? { ...o.ask } : { kind: 'own', from: inn ? '' : o.source, to: inn ? o.source : '' }; } });
+    return _siReview();
+  }
+  r.category = cat; r.picked = true;
   _si.rows.forEach(o => { if (o !== r && !o.picked && o.type === r.type && key && _acKey(o.name) === key) o.category = cat; });
   _siReview();
 }
+function _siEnd(i, v) { const r = _si.rows[i]; r.said = true; if (v === 'no') r.own = null; else r.own[r.type === 'income' ? 'from' : 'to'] = v; _siReview(); }
 function shotImportSave() {
   const sel = _si.rows.filter(r => r.on); if (!sel.length) return;
   STATE.transactions = STATE.transactions || [];
   const now = new Date().toISOString();
   sel.forEach(r => {
+    if (r.own) {
+      const inn = r.type === 'income', end = r.own[inn ? 'from' : 'to'], mine = r.source || r.own[inn ? 'to' : 'from'], me = mine === end ? '' : mine;
+      if (r.said) ownLearn(r.name, end);
+      return addTransfers([{ kind: r.own.kind, from: inn ? end : me, to: inn ? me : end, amount: Math.round(r.amount * 100) / 100, date: r.date, note: r.name, side: inn ? 'in' : 'out' }], !!r.source);
+    }
+    if (r.said && r.ask) ownLearn(r.name, 'no');
     const tx = { id: genId(), type: r.type, amount: Math.round(r.amount * 100) / 100, date: r.date, time: '', category: r.category,
       icon: typeof catIcon === 'function' ? catIcon(r.category) : '', description: r.name, subcategory: '', source: r.source || '', via: 'screenshot', createdAt: now };
     STATE.transactions.unshift(tx);

@@ -74,6 +74,9 @@ function dataCheckItems() {
   // 5. repeating bills that slipped to an earlier day
   (STATE.recurring || []).forEach(r => { const d = _dcRightDate(r); if (!d) return; const w = r.frequency === 'weekly' ? { weekday: 'long' } : { day: 'numeric', month: 'short' }, F = x => new Date(x + 'T00:00:00').toLocaleDateString('en-IN', w);
     add({ key: 'rep:' + r.id, sev: 'mid', ic: 'repeat', t: `${r.description || r.category}: repeat date slipped`, s: `It started on ${F(Money.day((STATE.transactions || []).find(t => t.id === r.sourceTxId) || { date: d }))}, but is next due ${fmtDate(r.nextDate)}. An older version moved it a day earlier each time.`, fix: [[`Set to ${fmtDate(d)}`, `dcFixDate('${r.id}','${d}')`]] }); });
+  // own transfers and card bills saved as an expense (js/transfers.js)
+  const own = ownFound().filter(x => x.m.sure); if (own.length) { const o = own.reduce((n, x) => n + x.txs.filter(t => t.type !== 'income').reduce((a, t) => a + Money.amt(t), 0), 0), i = own.reduce((n, x) => n + x.txs.filter(t => t.type === 'income').reduce((a, t) => a + Money.amt(t), 0), 0);
+    add({ key: 'own:' + own.length + ':' + own.map(x => x.txs[0].id).sort()[0], sev: 'high', ic: 'arrow-left-right', t: `${fmt(o || i)} is not real ${o ? 'spending' : 'income'}`, s: `${own.length} ${own.length === 1 ? 'entry is' : 'entries are'} your own transfers or card bills, counted as ${o ? 'expense' : 'income'}. Tap to fix.`, fix: [['Show and fix', 'openOwnFix()']] }); }
   // 6. transactions: future dates, very large, duplicates
   const tx = STATE.transactions || [], spend = tx.filter(t => Money.isSpend(t)).map(Money.amt).sort((x, y) => x - y);
   const p90 = spend.length >= 20 ? spend[Math.floor(spend.length * 0.9)] : null;

@@ -13,9 +13,11 @@ function _qaParse(text) {
   let amount = parseFloat(amt[1].replace(/,/g, ''));
   if (/^k|thousand/i.test(amt[2] || '')) amount *= 1000; if (/^l|lakh/i.test(amt[2] || '')) amount *= 100000;
   s = s.replace(amt[0], ' ');
-  if (/(^|\s)\+/.test(s) || /\b(got|received|income|salary|refund|credited|credit)\b/i.test(s)) type = 'income';
+  if (/(^|\s)\+/.test(s) || /\b(got|received|income|salary|refund|credited|credit(?! ?card))\b/i.test(s)) type = 'income';
   if (/\byesterday\b/i.test(s)) { const d = new Date(); d.setDate(d.getDate() - 1); date = Money.ymd(d); s = s.replace(/\byesterday\b/i, ' '); }
   else s = s.replace(/\btoday\b/i, ' ');
+  const words = s.replace(/(^|\s)[+\-]/g, ' ').replace(/\b(rs|inr)\b/gi, ' ').replace(/\s+/g, ' ').trim(), own = ownMove(words, type || 'expense');   // "sbi to icici 5000", "credit card bill 12000"
+  if (own && own.sure) return { amount: Math.round(amount * 100) / 100, type: 'transfer', from: own.from, to: own.to, note: words[0].toUpperCase() + words.slice(1), date };
   // account by name
   const accts = [...(STATE.bankAccounts || []).map(a => ({ id: 'bank:' + a.id, n: a.bankName || a.name })), ...(STATE.cashAccounts || []).map(a => ({ id: 'cash:' + a.id, n: a.name || 'Cash' })), ...(STATE.creditCards || []).map(a => ({ id: 'card:' + a.id, n: a.name || a.bankName }))].filter(a => a.n);
   let source = '';
@@ -37,6 +39,7 @@ function _qaPreview() {
   const box = document.getElementById('qa-prev'), inp = document.getElementById('qa-in'); if (!box || !inp) return;
   const r = _qaParse(inp.value);
   if (!r) { box.innerHTML = '<span class="qa-hint">Type what you spent and the amount</span>'; box.dataset.ok = ''; return; }
+  if (r.type === 'transfer') { box.dataset.ok = '1'; box.innerHTML = `<span class="qa-amt">⇄ ${fmt(r.amount)}</span><span class="qa-chip">${esc(_tfTitle(r))}</span>${r.date !== Money.ymd(new Date()) ? '<span class="qa-chip">Yesterday</span>' : ''}<span class="qa-learn">own money, not an expense</span>`; return; }
   const acct = r.source && typeof _sourceLabel === 'function' ? _sourceLabel(r.source).replace(/^\S+\s/, '') : 'No account';
   box.dataset.ok = '1';
   box.innerHTML = `<span class="qa-amt ${r.type}">${r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</span>
@@ -48,6 +51,7 @@ function _qaPreview() {
 function quickAddSave(edit) {
   const r = _qaParse((document.getElementById('qa-in') || {}).value);
   if (!r) { toast('Add an amount, e.g. "swiggy 250"', 'error'); return; }
+  if (r.type === 'transfer') { openTransferModal(r); if (!edit) { padSave(); const inp = document.getElementById('qa-in'); if (inp) { inp.value = ''; _qaPreview(); } } return; }
   openTxPad(r.type);
   Object.assign(_pad, { expr: String(r.amount), category: r.category, notes: r.note, date: r.date, source: r.source || _pad.source, auto: r.auto, picked: edit ? '' : 'quick' });
   if (edit) { renderTxPad(); return; }

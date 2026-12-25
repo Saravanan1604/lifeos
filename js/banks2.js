@@ -85,7 +85,7 @@
         <span class="bk-logo" style="--c:${col}">${E((nm.match(/[A-Za-z0-9]/g) || ['?']).slice(0, 2).join('').toUpperCase())}</span>
         <span class="bk-pm"><b>${E(nm)}${a.inactive ? ' <em class="bk-off">inactive</em>' : ''}</b><small>${kindTxt}</small><small class="bk-ago ${u.old ? 'old' : ''}"><i data-lucide="${u.old ? 'alert-circle' : 'check-circle-2'}"></i>${u.t}</small>${use}</span>
         <span class="bk-pr"><b class="${tab === 'cards' && val > 0 ? 'neg' : ''}">${fmt(Math.round(val))}</b>${dl ? `<em class="${good ? 'up' : 'down'}">${dl > 0 ? '↗' : '↘'} ${S(Math.abs(dl))}</em>` : ''}
-          <span><button class="bk-up ${u.old ? 'old' : ''}" onclick="event.stopPropagation();${K.upd(a)}">${tab === 'cards' ? 'Pay' : 'Update'}</button><button class="bk-more" onclick="event.stopPropagation();openAccountMenu('${K.menu}',${i})" aria-label="Options"><i data-lucide="more-horizontal"></i></button></span></span></div>`;
+          <span><button class="bk-up ${u.old ? 'old' : ''}" onclick="event.stopPropagation();${tab === 'cards' ? `openCardPay('${a.id}')` : K.upd(a)}">${tab === 'cards' ? 'Pay' : 'Update'}</button><button class="bk-more" onclick="event.stopPropagation();openAccountMenu('${K.menu}',${i})" aria-label="Options"><i data-lucide="more-horizontal"></i></button></span></span></div>`;
     };
     // cash-flow week
     const now = new Date(); now.setHours(0, 0, 0, 0);
@@ -102,7 +102,7 @@
     const inN = sum(last14.slice(7), 'i'), inP = sum(last14.slice(0, 7), 'i'), outN = sum(last14.slice(7), 'o'), outP = sum(last14.slice(0, 7), 'o');
     const W = wave(banks, cash);
     const tabs = [['banks', 'Banks', banks.length], ['cash', 'Cash', cash.length], ['cards', 'Cards', cards.length]];
-    const updOn = tab === 'cards' ? (cards[0] ? `openUpdateCCModal('${(sel || cards[0].id)}')` : 'addCreditCard()') : tab === 'cash' ? `openQuickCashModal(${sel ? `'${sel}'` : ''})` : `openQuickBalanceModal(${sel ? `'${sel}'` : ''})`;
+    const updOn = tab === 'cards' ? (cards[0] ? `openCardPay('${(sel || cards[0].id)}')` : 'addCreditCard()') : tab === 'cash' ? `openQuickCashModal(${sel ? `'${sel}'` : ''})` : `openQuickBalanceModal(${sel ? `'${sel}'` : ''})`;
     c.innerHTML = `<div class="pk asx bkx">
       <div class="anx-top bk-top"><h1>Banks &amp; Cards</h1><button class="bk-black" onclick="${updOn}"><i data-lucide="${tab === 'cards' ? 'credit-card' : 'refresh-cw'}"></i>${tab === 'cards' ? 'Pay card' : 'Update balance'}</button></div>
       <div class="bk-wcard ${net < 0 ? 'neg' : ''}" style="grid-area:wave">
@@ -120,7 +120,7 @@
         <div class="bk-ah"><span>Your accounts</span><button class="bk-more" onclick="${K.add}" aria-label="Add"><i data-lucide="plus"></i></button></div>
         <div class="bk-tabs">${tabs.map(([k, l, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="bkTab('${k}')">${l}<small>${n}</small></button>`).join('')}</div>
         ${list.length ? `<div class="bk-pills">${list.map(row).join('')}</div>
-          <div class="bk-af"><span>${sel ? `Showing <b>${E(K.nm(list.find(a => a.id === sel) || {}))}</b> only` : 'Tap an account to see only its history'}</span>${sel ? `<button class="bk-ghost" onclick="bkPick('${tab}','${sel}')">Show all</button>` : banks.length >= 2 && tab === 'banks' ? `<button class="bk-purple" onclick="openTransferModal()"><i data-lucide="arrow-left-right"></i>Move money</button>` : `<button class="bk-ghost" onclick="openBalanceImport('${tab === 'cards' ? 'card' : 'bank'}')">Import</button>`}</div>`
+          <div class="bk-af"><span>${sel ? `Showing <b>${E(K.nm(list.find(a => a.id === sel) || {}))}</b> only` : 'Tap an account to see only its history'}</span>${sel ? `<button class="bk-ghost" onclick="bkPick('${tab}','${sel}')">Show all</button>` : tab === 'banks' ? `<button class="bk-purple" onclick="openTransferModal()"><i data-lucide="arrow-left-right"></i>Move money</button>` : `<button class="bk-ghost" onclick="openBalanceImport('${tab === 'cards' ? 'card' : 'bank'}')">Import</button>`}</div>`
         : _pk.empty({ ic: K.ic, t: `No ${tab === 'cards' ? 'cards' : tab === 'cash' ? 'wallets' : 'bank accounts'} yet`, s: tab === 'cards' ? 'Add a credit card to track what you owe and when it is due.' : tab === 'cash' ? 'Add a wallet to keep track of the cash you carry.' : 'Add your bank account and update its balance from your bank app now and then.', btns: [[`Add ${K.word.toLowerCase()}`, K.add, 1]] })}
       </div>
       <div class="pk-card bk-flow" style="grid-area:flow">

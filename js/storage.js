@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 753;
+const APP_BUILD = 754;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -35,7 +35,7 @@ const DB = {
       recurring: [],           // [{ id, type, amount, category, icon, description, source, subcategory, frequency, nextDate }]
       customCategories: [],    // user-created categories
       bankBalanceHistory: [],  // [{ accountId, balance, date, note }]
-      bankTransfers: [],       // [{ id, fromId, toId, amount, date, note }]
+      bankTransfers: [],       // [{ id, from, to, kind, amount, date, time, note, side }]  from/to = 'bank:ID' | 'card:ID' | 'cash:ID' | '' (older ones: fromId/toId = bank ids)
       creditCards: [],
       creditCardHistory: [],   // [{ id, cardId, outstanding, prevOutstanding, date, note, createdAt }]
       deletedIds: [],          // tombstones: [{ id, at }]  lets deletions sync across devices
@@ -268,7 +268,7 @@ const LIVE_SYNC_KEYS = [
 ];
 // Build 753: data that is not a list of items. Each value syncs on its own and the
 // newest edit wins (STATE.valueEdits). The number says how many levels deep the values are.
-const LIVE_SYNC_MAPS = { habitLogs: 2, alertState: 2, categoryRules: 1, tagBudgets: 1, customPageLayouts: 1, settings: 1 };
+const LIVE_SYNC_MAPS = { habitLogs: 2, alertState: 2, categoryRules: 1, ownNames: 1, tagBudgets: 1, customPageLayouts: 1, settings: 1 };
 // Settings about you and your money. The look (theme, text size, motion…) stays per device.
 const SYNC_SETTINGS = ['name', 'currency', 'defaultAccount', 'carryForward', 'carryFrom', 'dailyCap', 'groceryWeek', 'trackEatOut', 'lowBalance', 'smart', 'mrPins', 'dcIgnore', 'typeCheckIgnore', 'rulesClean'];
 const _SV = '\u001f';   // between the parts of a path: 'habitLogs␟habit␟day'

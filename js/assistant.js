@@ -122,6 +122,13 @@ function moneyAnswer(q) {
   // 1. "I spent 250 on petrol" / "paid 1200 for rent" / "add 500 food" → prepared transaction
   const addM = s.match(/\b(?:i\s+)?(?:spent|spend|paid|pay|bought|add(?:ed)?|log)\b[^0-9]*?(\d[\d,]*(?:\.\d+)?)\s*(k)?\b(?:\s*(?:rs|rupees|₹))?\s*(?:on|for|at|to)?\s*(.*)$/);
   const isQuestion = /\?|how much|what|where|did i|can i/.test(s);
+  const ownA = !isQuestion && /\b(transfer\w*|moved?|sent|send|paid|pay|add|log|bill)\b/.test(s) && s.match(/(?:₹|\brs\.?\s*)?(\d[\d,]*(?:\.\d+)?)\s*(k)?\b/);
+  const own = ownA && ownMove(s.replace(ownA[0], ' ').replace(/\b(i|have|just|today|yesterday|rupees|rs)\b/g, ' '), 'expense');
+  if (own && own.sure) {   // "I paid my credit card bill 12000", "moved 5000 from icici to sbi"
+    const amount = +ownA[1].replace(/,/g, '') * (ownA[2] ? 1000 : 1), d = new Date(); if (/\byesterday\b/.test(s)) d.setDate(d.getDate() - 1);
+    return { text: `Ready to save **${_tfWord({ ...own, amount })}** as a transfer. It is your own money moving, so it is not counted as an expense.`,
+      action: { label: `Save transfer ${fmt(amount)}`, js: `openTransferModal({from:'${own.from}',to:'${own.to}',amount:${amount},date:'${_ymdLocal(d)}'})` } };
+  }
   if (addM && !isQuestion) {
     const amount = (+addM[1].replace(/,/g, '')) * (addM[2] ? 1000 : 1);
     const what = (addM[3] || '').replace(/\b(today|yesterday|rupees|rs)\b/g, '').trim();
@@ -262,6 +269,7 @@ function assistantPrepareTx(amount, cat, note, yesterday) {
   _pad.auto = autoCategory(_pad.notes, 'expense');
   _pad.category = cat;
   if (yesterday) { const d = new Date(); d.setDate(d.getDate() - 1); _pad.date = _ymdLocal(d); }
+  _padOwn();
   renderTxPad();
   toast('Check the details, then tap Save', 'info');
 }

@@ -877,7 +877,7 @@ function handleCrudIntent(text) {
 // Detect "add a transaction" intent and build a tx object, or return null.
 function parseTransactionCommand(text) {
   // Money intent words across the 3 languages
-  const intent = /(transaction|expense|income|spend|spent|paid|pay|add|log|record|சேர்|செலவ|வருமான|பதி|खर्च|आय|जोड़|जमा|दर्ज|खरीद)/i;
+  const intent = /(transaction|transfer|moved|sent|expense|income|spend|spent|paid|pay|add|log|record|மாற்ற|அனுப்ப|சேர்|செலவ|வருமான|பதி|खर्च|आय|जोड़|जमा|दर्ज|खरीद)/i;
   // Things that are NOT transactions even if they contain "add"
   const notTx = /(budget|goal|target|habit|balance|asset|investment|loan|debt|பட்ஜெட்|இலக்கு|பழக்கம்|இருப்பு|சொத்து|கடன்|बजट|लक्ष्य|आदत|बैलेंस|संपत्ति|कर्ज|ऋण)/i;
   if (!intent.test(text) || notTx.test(text)) return null;
@@ -889,6 +889,8 @@ function parseTransactionCommand(text) {
 
   const amount = _extractAmount(textNoDate);
   if (!amount || amount <= 0) return null;          // no amount → not a transaction entry
+  const own = ownMove(textNoDate.replace(/\b(rupees?|rs|please)\b/gi, ' '), 'expense');   // "transfer 5000 from ICICI to SBI"
+  if (own && own.sure) return { type: 'transfer', from: own.from, to: own.to, kind: own.kind, amount, date, note: '' };
 
   // Type: income vs expense (default expense)
   const isIncome = /(income|salary|earned|credit|received|வருமான|சம்பள|आय|कमाई|वेतन|जमा|मिला)/i.test(text);
@@ -931,6 +933,12 @@ function handleVoiceTranscript(raw) {
 
   // 2) Natural-language transaction ("add 10 rupees today in food")
   const tx = parseTransactionCommand(text);
+  if (tx && tx.type === 'transfer') {
+    const { type, ...t } = tx; addTransfer(t); saveState();
+    toast(`🎙️ ${_tfWord(t)}: not an expense`, 'success'); _speak(`Transfer ${t.amount} saved. Not an expense`);
+    if (typeof navigate === 'function') navigate(currentPage, true);
+    return;
+  }
   if (tx && typeof _commitTx === 'function') {
     _commitTx(tx);
     const sym = (STATE.settings && STATE.settings.currency) || '₹';

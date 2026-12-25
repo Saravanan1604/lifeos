@@ -41,6 +41,7 @@ function homeTodayHtml(F) {
 
 // ── recent distinct entries → one-tap repeat in the add screen
 function padRecentHtml() {
+  if (_pad.type === 'transfer') return _padTfRecent();
   const seen = new Set(), out = [];
   for (const t of (STATE.transactions || []).slice().sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')))) {
     if (t.type !== _pad.type || !t.description) continue;
@@ -56,6 +57,7 @@ function padUseRecent(id) {
   Object.assign(_pad, { expr: String(t.amount), category: t.category, notes: t.description, subcategory: t.subcategory || '', tag: t.tag || '', source: t.source || _pad.source, picked: /^other/i.test(t.category || 'Other') ? '' : 'recent' });
   _pad.auto = _pad.picked ? null : autoCategory(_pad.notes, _pad.type); if (_pad.auto) _pad.category = _pad.auto.cat;
   if (navigator.vibrate) { try { navigator.vibrate(10); } catch (_) {} }
+  _padOwn();
   renderTxPad();
 }
 

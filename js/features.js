@@ -345,6 +345,8 @@ function doCSVImport() {
     // Bank files are day-first (05/01/2025 = 5 January)
     const dateStr = _parseCsvDate((row[dateCol] || '').replace(/['"]/g,''));
 
+    const own = ownMove(row[descCol], type); if (own && own.sure) { addTransfers([{ from: own.from, to: own.to, kind: own.kind, amount: abs, date: dateStr, note: _bankRowName(row[descCol]), side: type === 'income' ? 'in' : 'out' }]); imported++; return; }
+
     STATE.transactions = STATE.transactions || [];
     STATE.transactions.push({
       id: genId(), type, amount: abs, date: dateStr,

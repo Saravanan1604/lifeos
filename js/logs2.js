@@ -26,6 +26,7 @@ function _lgWhy(h) {
   if ((m = n.match(/Expense: (.*) \(₹/))) return 'Spent · ' + m[1];
   if ((m = n.match(/Transfer in ← (.*)/))) return 'Transfer in from ' + m[1];
   if ((m = n.match(/Transfer out → (.*)/))) return 'Transfer out to ' + m[1];
+  if ((m = n.match(/^Bill paid from (.*)/))) return 'Bill paid from ' + m[1];
   if (h.via === 'import') return 'Imported' + (n ? ' · ' + n : '');
   if (/voice/i.test(n)) return 'Updated by voice';
   if (!n || n === 'Manual update') return h[('prevBalance' in h) ? 'prevBalance' : 'prevOutstanding'] == null ? 'Starting balance' : 'Balance typed in';

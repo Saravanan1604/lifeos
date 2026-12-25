@@ -618,4 +618,27 @@ html:not(.is-app) #calc-page .cp-key.fn svg.lucide { width: 26px; height: 26px; 
 .imp.todo .imp-cat { border-color: #f59e0b; }
 .imp-sorted { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; font-size: 13px; color: var(--text2); margin-bottom: 8px; }
 .imp-sorted button { border: none; border-radius: 999px; padding: 9px 14px; background: #f59e0b; color: #1f1300; font-size: 13px; font-weight: 700; cursor: pointer; }
+/* build 754: own transfers (js/transfers.js): the line under an import row, and the screen that moves old entries */
+.imp-own { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12.5px; color: var(--text2); }
+.imp-own svg { width: 16px; height: 16px; flex-shrink: 0; color: #f59e0b; }
+.imp-own span { flex: 1; }
+.imp-own button { border: none; border-radius: 999px; padding: 8px 14px; background: #f59e0b; color: #1f1300; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.imp-sum { display: inline-block; margin-right: 14px; white-space: nowrap; }
+.own-p { font-size: 13px; line-height: 1.5; color: var(--text2); margin: 0 0 12px; }
+.own-h { font-size: 13px; font-weight: 700; margin: 16px 0 8px; color: var(--text); }
+.own-g { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--glass-border); border-radius: 12px; background: var(--card-bg); }
+.own-ck { flex-shrink: 0; cursor: pointer; }
+.own-ck input { width: 20px; height: 20px; accent-color: #f59e0b; cursor: pointer; }
+.own-m { flex: 1; min-width: 0; }
+.own-m > b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.own-m small { display: block; font-size: 12px; color: var(--text2); margin-top: 2px; }
+.own-to { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--text2); }
+.own-to .form-input { flex: 1 1 118px; min-width: 0; font-size: 12.5px; padding: 6px 8px; }
+.own-to button { border: 1px solid var(--glass-border); border-radius: 8px; padding: 7px 12px; background: transparent; color: var(--text2); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.own-r { flex-shrink: 0; font-size: 14px; }
+.own-r.exp { color: #ef4444; } .own-r.inc { color: #10b981; }
+.own-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
+.own-foot > div { flex: 1; }
+.own-foot button:disabled { opacity: .45; }
+.mm-amt.own { color: var(--text2); }
 .px-auto { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.15); color: #10b981; margin-right: 6px; }

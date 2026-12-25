@@ -184,9 +184,11 @@ function billPayNow(id) {
   const tx = { id: genId(), type: r.type || 'expense', amount: r.amount, date: today(), time: '', category: r.category,
     icon: r.icon || (typeof catIcon === 'function' ? catIcon(r.category) : '💳'), description: r.description || r.category,
     subcategory: r.subcategory || '', source: r.source || '', createdAt: new Date().toISOString() };
-  STATE.transactions = STATE.transactions || [];
-  STATE.transactions.unshift(tx);
-  if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
+  if (!postAsOwn(tx)) {   // a card bill or own transfer is not an expense
+    STATE.transactions = STATE.transactions || [];
+    STATE.transactions.unshift(tx);
+    if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
+  }
   // advance so the auto-post on the due date doesn't charge it twice
   r.nextDate = _advanceDate(r.nextDate, r.frequency, r.day);
   saveState();

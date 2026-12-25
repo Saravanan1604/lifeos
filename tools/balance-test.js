@@ -45,8 +45,8 @@ const CASES = [
   ['entries after a typed balance count (same day: whatever was saved last)', () => { type('b1', 5000, '2026-12-21', '2026-12-24T20:00:00.000Z'); }, 4970, 300, 770],
   ['spend more than the balance, then remove it', () => { add('Big', 5000, '2026-12-23', 'bank:b1'); deleteTx(tx('Big').id); }, 820, 300, 770],
   ['income added late for a day before a big spend', () => { add('Big', 900, '2026-12-23', 'bank:b1'); add('S', 500, '2026-12-22', 'bank:b1', 'income'); }, 420, 300, 770],
-  ['transfer between banks, in the past', () => { openTransferModal(); const v = { 'tf-from': 'b1', 'tf-to': 'b2', 'tf-amount': '200', 'tf-date': '2026-12-19' }; for (const k in v) document.getElementById(k).value = v[k]; saveTransfer(); }, 620, 500, 770],
-  ['transfer, then delete it', () => { openTransferModal(); const v = { 'tf-from': 'b1', 'tf-to': 'b2', 'tf-amount': '200', 'tf-date': '2026-12-19' }; for (const k in v) document.getElementById(k).value = v[k]; saveTransfer(); deleteTransfer(STATE.bankTransfers[0].id); }, 820, 300, 770],
+  ['transfer between banks, in the past', () => { openTransferModal({ from: 'bank:b1', to: 'bank:b2', amount: 200, date: '2026-12-19' }); padSave(); }, 620, 500, 770],
+  ['transfer, then delete it', () => { openTransferModal({ from: 'bank:b1', to: 'bank:b2', amount: 200, date: '2026-12-19' }); padSave(); deleteTransfer(STATE.bankTransfers[0].id); }, 820, 300, 770],
   ['transfer saved by an older build, then delete it', () => { STATE.bankTransfers.push({ id: 'old', fromId: 'b1', toId: 'b2', amount: 200, date: '2026-12-23', note: '' });
     STATE.bankBalanceHistory.push({ id: 'o1', accountId: 'b1', balance: 620, prevBalance: 820, date: '2026-12-23', note: 'Transfer out → Two', createdAt: '2026-12-23T05:00:00.000Z' }, { id: 'o2', accountId: 'b2', balance: 500, prevBalance: 300, date: '2026-12-23', note: 'Transfer in ← One', createdAt: '2026-12-23T05:00:00.000Z' }); deleteTransfer('old'); }, 820, 300, 770],
   ['bulk delete', () => { _recSel = new Set([tx('A').id, tx('C').id, tx('Y').id]); recBulkDeleteConfirm(); }, 950, 300, 700],

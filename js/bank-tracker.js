@@ -254,7 +254,7 @@ function renderBankTracker() {
         ${window.__IS_APP ? '' : `
         <div class="fin-head-actions" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn-secondary btn-sm" onclick="openBalanceImport('bank')">📥 Import PDF/Excel</button>
-          ${accounts.length >= 2 ? `<button class="btn-primary btn-sm" onclick="openTransferModal()" style="background:linear-gradient(135deg,#f59e0b,#d97706)">⇄ Transfer</button>` : ''}
+          ${accounts.length ? `<button class="btn-primary btn-sm" onclick="openTransferModal()" style="background:linear-gradient(135deg,#f59e0b,#d97706)">⇄ Transfer</button>` : ''}
           <button class="btn-primary btn-sm" onclick="openQuickBalanceModal(${selId?`'${selId}'`:''})" style="background:linear-gradient(135deg,#00c9a7,#0acf83)">+ Log Balance</button>
         </div>
         `}
@@ -398,13 +398,12 @@ function renderBankTracker() {
           <span style="font-size:12px;color:var(--text3)">${transfers.length} transfers</span>
         </div>
         ${[...transfers].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(t=>{
-          const from=getAccountById(t.fromId), to=getAccountById(t.toId);
           return `
           <div class="tlog-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--glass-border)">
             <div style="display:flex;align-items:center;gap:14px;min-width:0">
               <div class="tlog-ic" style="width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.25)"><i data-lucide="arrow-left-right" style="width:20px;height:20px"></i></div>
               <div style="min-width:0">
-                <p class="tlog-title" style="font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(from?.bankName||'?')} → ${esc(to?.bankName||'?')}</p>
+                <p class="tlog-title" style="font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_tfTitle(t))}</p>
                 <p class="tlog-meta" style="font-size:12px;color:var(--text3)">${t.note?esc(t.note)+' · ':''}${fmtDate(t.date)}</p>
               </div>
             </div>
@@ -665,71 +664,6 @@ function deleteBankHistoryEntry(id, date, idx) {
   STATE.bankBalanceHistory = history.filter(h => h !== target);
   saveState();
   toast('Entry removed', 'info');
-  renderBankTracker();
-}
-
-// ── Transfer Modal ──────────────────────────────────────────────────────────
-function openTransferModal() {
-  const accounts = STATE.bankAccounts || [];
-  if (accounts.length < 2) { toast('Need at least 2 accounts to transfer', 'warning'); return; }
-  const opts = accounts.map(a => `<option value="${a.id}">${a.icon||'🏦'} ${esc(a.bankName)} (${fmt(a.balance||0)})</option>`).join('');
-  openModal('⇄ Transfer Between Accounts', `
-    <div class="form-group"><label class="form-label">From Account</label>
-      <select id="tf-from" class="form-input">${opts}</select></div>
-    <div class="form-group"><label class="form-label">To Account</label>
-      <select id="tf-to" class="form-input">${opts}</select></div>
-    <div class="form-group"><label class="form-label">Amount (₹)</label>
-      <input type="number" id="tf-amount" class="form-input" placeholder="0.00" min="0.01" step="0.01"/></div>
-    <div class="form-group"><label class="form-label">Note (optional)</label>
-      <input type="text" id="tf-note" class="form-input" placeholder="e.g. Salary transfer, emergency fund…"/></div>
-    <div class="form-group"><label class="form-label">Date</label>
-      <input type="date" id="tf-date" class="form-input" value="${today()}"/></div>
-    <div class="modal-actions">
-      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" onclick="saveTransfer()" style="background:linear-gradient(135deg,#f59e0b,#d97706)">⇄ Transfer</button>
-    </div>`);
-}
-
-function saveTransfer() {
-  const fromId = document.getElementById('tf-from')?.value;
-  const toId   = document.getElementById('tf-to')?.value;
-  const amount = parseFloat(document.getElementById('tf-amount')?.value);
-  const note   = document.getElementById('tf-note')?.value.trim() || 'Transfer';
-  const date   = document.getElementById('tf-date')?.value || today();
-
-  if (fromId === toId)        { toast('Select different accounts', 'error'); return; }
-  if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
-
-  const accounts = STATE.bankAccounts || [];
-  const from = accounts.find(a => a.id === fromId);
-  const to   = accounts.find(a => a.id === toId);
-  if (!from || !to) return;
-  if (from.balance < amount) { toast(`Insufficient balance in ${from.bankName}`, 'error'); return; }
-
-  STATE.bankTransfers = STATE.bankTransfers || [];
-  const id = genId(), createdAt = new Date().toISOString();
-  STATE.bankTransfers.push({ id, fromId, toId, amount, date, note });
-  _acctAdd('bank', from, -amount, { date, note: `Transfer out → ${to.bankName}`,   txId: id, createdAt });
-  _acctAdd('bank', to,    amount, { date, note: `Transfer in ← ${from.bankName}`, txId: id, createdAt });
-
-  saveState();
-  closeModal();
-  if (typeof addXP === 'function') addXP(5, 'Transfer logged');
-  toast(`⇄ Transferred ${fmt(amount)} from ${from.bankName} to ${to.bankName} ✅`, 'success');
-  renderBankTracker();
-}
-
-function deleteTransfer(id) {
-  const t = (STATE.bankTransfers || []).find(x => x.id === id); if (!t) return;
-  // Transfers saved before build 752 have no link to their two history lines: find them by day and amount
-  [[t.fromId, 'Transfer out', -t.amount], [t.toId, 'Transfer in', t.amount]].forEach(([acc, word, by]) => {
-    const all = (STATE.bankBalanceHistory || []).filter(h => h.accountId === acc && h.date === t.date && (h.note || '').startsWith(word));
-    const h = !all.some(x => x.txId === id) && all.find(x => !x.txId && _acctSame(x.by != null ? x.by : x.balance - x.prevBalance, by)); if (h) h.txId = id;
-  });
-  _reverseTxFromAccount({ id });
-  STATE.bankTransfers = STATE.bankTransfers.filter(x => x.id !== id);
-  saveState();
-  toast('Transfer removed', 'info');
   renderBankTracker();
 }
 

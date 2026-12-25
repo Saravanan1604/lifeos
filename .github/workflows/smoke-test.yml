@@ -32,3 +32,5 @@ jobs:
         run: node tools/safe-text-test.js
       - name: Check that the app picks the right category (typing and every import)
         run: node tools/category-test.js
+      - name: Check that own transfers and card bills are never counted as spending
+        run: node tools/transfer-test.js

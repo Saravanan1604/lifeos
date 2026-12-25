@@ -1,7 +1,7 @@
 // ===== FINANCE PAGE =====
 let _finPeriod = 'month'; // 'day' | 'week' | 'month' | 'year' | 'all'
 let _finAnchor = null;    // specific date 'YYYY-MM-DD' the tx list is anchored to (null = current period)
-let _finType     = 'all';        // 'all' | 'income' | 'expense'
+let _finType     = 'all';        // 'all' | 'income' | 'expense' | 'transfer'
 let _finCategory = 'all';        // 'all' | <category name>
 let _finSort     = 'date-desc';  // 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc' | 'alpha-asc' | 'alpha-desc'
 let _finSelected = new Set();    // Selected transaction IDs (for bulk delete)
@@ -275,6 +275,12 @@ function renderRecordsMyMoney() {
   if (q && typeof _parseSmartQuery === 'function') all = _applySmartQuery(periodTxns, _parseSmartQuery(q));
   if (_finType !== 'all')     all = all.filter(t => t.type === _finType);
   if (_finCategory !== 'all') all = all.filter(t => t.category === _finCategory);
+  // Own transfers are shown between the entries, but never counted
+  if (_finCategory === 'all' && /^(all|transfer)$/.test(_finType) && !_recSelectMode) {
+    const sq = q ? _parseSmartQuery(q) : null, from = (sq && sq.from) || _recDateFrom, to = (sq && sq.to) || _recDateTo, list = _tfRows();
+    const inn = from || to ? list.filter(t => (!from || t.date >= from) && (!to || t.date <= to)) : filterTxByAnchor(list, _recPeriod, anchorYmd);
+    all = all.concat(sq ? _tfSearch(inn, sq) : inn);
+  }
   if (q && typeof _parseSmartQuery !== 'function') all = all.filter(t =>
     (t.description || '').toLowerCase().includes(q) ||
     (t.category || '').toLowerCase().includes(q) ||
@@ -301,14 +307,15 @@ function renderRecordsMyMoney() {
   };
 
   const rows = days.map(d => {
-    const dayExp = byDay[d].filter(t => t.type !== 'income').reduce((s, t) => s + (+t.amount || 0), 0);
+    const own = byDay[d].every(t => t.type === 'transfer'), dayExp = byDay[d].filter(t => t.type !== 'income' && t.type !== 'transfer').reduce((s, t) => s + (+t.amount || 0), 0);
     return `
     ${window.__IS_APP ? (() => { const dayInc = byDay[d].filter(t => t.type === 'income').reduce((s, t) => s + (+t.amount || 0), 0); const n = dayInc - dayExp;
       const td = _ymdLocal(new Date()), y = new Date(); y.setDate(y.getDate() - 1);
       const lbl = d === td ? 'Today' : d === _ymdLocal(y) ? 'Yesterday' : new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-      return `<div class="mm-day tl-day"><span>${lbl}</span><span class="mm-day-total ${n >= 0 ? 'pos' : ''}">${n >= 0 ? '+' : '−'}${fmt(Math.round(Math.abs(n)))}</span></div>`; })()
-      : `<div class="mm-day"><span>${dayHeader(d)}</span><span class="mm-day-total">-${fmt(dayExp)}</span></div>`}
+      return `<div class="mm-day tl-day"><span>${lbl}</span><span class="mm-day-total ${n >= 0 ? 'pos' : ''}">${own ? '' : (n >= 0 ? '+' : '−') + fmt(Math.round(Math.abs(n)))}</span></div>`; })()
+      : `<div class="mm-day"><span>${dayHeader(d)}</span><span class="mm-day-total">${own ? '' : '-' + fmt(dayExp)}</span></div>`}
     ${byDay[d].sort(within).map(t => {
+      if (t.type === 'transfer') return _tfRowHtml(t);
       const inc = t.type === 'income';
       const src = t.source ? _sourceLabel(t.source) : '';
       // Strip emoji icon prefix — show only the account name (e.g. "ICICI" not "💳 ICICI")
@@ -2026,6 +2033,7 @@ function applyTxPreset(i) {
 function recAutoCategory() {
   const sel = document.getElementById('tx-cat'), desc = document.getElementById('tx-desc')?.value || '';
   if (sel && !sel.dataset.picked && desc.trim().length > 1) sel.value = autoCatName(desc, document.getElementById('tx-type')?.value);
+  _tfFormHint();
 }
 
 // (12) Global search across transactions / notes / categories
@@ -2113,7 +2121,7 @@ function runGlobalSearch(q) {
 //  (2/3) Full-screen keypad Add/Edit transaction page (MyMoney style)
 // ===================================================================
 let _pad = null;
-function openTxPad(type, editId) {
+function openTxPad(type, editId, more) {   // more: values that are already known (own transfers, js/transfers.js)
   const ex = editId ? (STATE.transactions || []).find(t => t.id === editId) : null;
   _pad = {
     mode: ex ? 'edit' : 'add', id: editId || null,
@@ -2129,9 +2137,13 @@ function openTxPad(type, editId) {
     time: ex ? (ex.time || _nowTime()) : _nowTime(),
     receipt: ex ? (ex.receipt || '') : '',
     picked: ex ? 'you' : '',   // 'you' = category chosen by hand, 'recent' = from a Recent chip, '' = the app decides
-    auto: null                 // what autoCategory() found for the note
+    auto: null,                // what autoCategory() found for the note
+    hand: false, own: null     // tab tapped by hand · what ownMove() is not sure about
   };
+  if (_pad.type === 'transfer') Object.assign(_pad, _padEnds());
+  Object.assign(_pad, more);
   if (!_pad.category) _pad.category = _padFirstCat();
+  if (ex) _pad.own = ownMove(_pad.notes, _pad.type, { source: _pad.source });
   renderTxPad();
 }
 function _padFirstCat() {
@@ -2144,7 +2156,7 @@ let _padNoteT = null;
 function padNote(v) {
   _pad.notes = v;
   clearTimeout(_padNoteT);
-  if (_pad.picked) return;
+  if (_padOwn() || _pad.picked) return;
   const g = autoCategory(v, _pad.type);
   if (g || !v.trim()) _padAutoCat(g); else _padNoteT = setTimeout(() => { if (_pad && !_pad.picked) _padAutoCat(null); }, 500);   // still typing: don't jump to "Not sure" at once
 }
@@ -2161,7 +2173,9 @@ function _padCatHtml() {
 function padSetCategory(cat) { Object.assign(_pad, { category: cat, picked: 'you', auto: null }); closeModal(); renderTxPad(); }
 function padClose() { const el = document.getElementById('txpad'); if (el) el.remove(); document.documentElement.classList.remove('txpad-open'); _pad = null; }
 function padSetType(t) {
-  _pad.type = t;
+  _pad.hand = true;
+  if (t === 'transfer') { if (_pad.type !== t) { _pad.back = _pad.type; Object.assign(_pad, _padEnds(), { type: t }); } renderTxPad(true); return; }
+  _pad.type = t; _pad.own = null;
   const cats = getAllCategories().filter(c => c.type === t || c.type === 'both');
   if (!cats.some(c => c.name === _pad.category)) _pad.picked = '';
   if (!_pad.picked) _padAutoCat(autoCategory(_pad.notes, t));
@@ -2204,23 +2218,23 @@ function _padUpdateDisplay() {
   const r = document.getElementById('pad-result');
   if (r) { const v = _padEval(_pad.expr); r.textContent = (_pad.expr && !isNaN(v)) ? '= ' + _padFmtNum(v) : ''; }
 }
-function padPickAccount() {
-  const list = [{ v: '', l: '🚫 No account' }];
+function padPickAccount(k = 'source') {   // 'source', or an end of a transfer: 'from' / 'to'
+  const list = [{ v: '', l: k === 'source' ? '🚫 No account' : '🚫 Not in the app' }];
   const l4 = x => x && x.lastFour ? ` •••• ${x.lastFour}` : '';
   (STATE.cashAccounts || []).forEach(c => list.push({ v: `cash:${c.id}`, g: 'Cash', l: `💵 ${esc(c.name)}`, sub: fmt(+c.balance || 0) }));
   (STATE.bankAccounts || []).forEach(b => list.push({ v: `bank:${b.id}`, g: 'Bank accounts', l: `🏦 ${esc(b.bankName)}${l4(b)}`, sub: fmt(+b.balance || 0) + (b.inactive ? ' · inactive' : '') }));
   (STATE.creditCards || []).forEach(c => list.push({ v: `card:${c.id}`, g: 'Credit cards', l: `💳 ${esc(c.name || c.bankName)}${c.name && c.bankName && c.name !== c.bankName ? ' · ' + esc(c.bankName) : ''}${l4(c)}`, sub: 'Due ' + fmt(+c.outstanding || 0) }));
   const def = STATE.settings?.defaultAccount || '';
   let _lastG = null;
-  openModal('Choose Account', `<div class="pad-pick">${list.map(o => {
+  openModal(k === 'from' ? 'From which account?' : k === 'to' ? 'To which account?' : 'Choose Account', `<div class="pad-pick">${list.map(o => {
     const isDef = o.v && o.v === def;
     const head = o.g && o.g !== _lastG ? `<p class="pad-pick-g">${o.g}</p>` : ''; if (o.g) _lastG = o.g;
-    return `${head}<div class="pad-pick-row ${_pad.source === o.v ? 'cur' : ''}">
-      <button class="pad-pick-main" onclick="_pad.source='${o.v}';closeModal();renderTxPad()"><span class="ppm-l">${o.l}${isDef ? ' <em>default</em>' : ''}</span>${o.sub ? `<span class="ppm-s">${o.sub}</span>` : ''}</button>
-      ${o.v ? `<button class="pad-pick-star ${isDef ? 'on' : ''}" title="Set as default account" onclick="event.stopPropagation();padSetDefaultAccount('${o.v}')">★</button>` : ''}
+    return `${head}<div class="pad-pick-row ${_pad[k] === o.v ? 'cur' : ''}">
+      <button class="pad-pick-main" onclick="${k === 'source' ? `_pad.source='${o.v}';closeModal();renderTxPad()` : `padSetEnd('${k}','${o.v}')`}"><span class="ppm-l">${o.l}${isDef ? ' <em>default</em>' : ''}</span>${o.sub ? `<span class="ppm-s">${o.sub}</span>` : ''}</button>
+      ${o.v && k === 'source' ? `<button class="pad-pick-star ${isDef ? 'on' : ''}" title="Set as default account" onclick="event.stopPropagation();padSetDefaultAccount('${o.v}')">★</button>` : ''}
     </div>`;
   }).join('')}
-    <p style="font-size:.85em;opacity:.6;margin-top:10px;text-align:center">Tap ★ to set your default account for new entries</p></div>`);
+    ${k === 'source' ? '<p style="font-size:.85em;opacity:.6;margin-top:10px;text-align:center">Tap ★ to set your default account for new entries</p>' : ''}</div>`);
 }
 function padSetDefaultAccount(v) {
   STATE.settings = STATE.settings || {};
@@ -2428,6 +2442,8 @@ function padSave() {
   const amount = +(+_padEval(_pad.expr)).toFixed(2);
   if (!amount || amount <= 0 || isNaN(amount)) { toast('Enter a valid amount', 'error'); return; }
   clearTimeout(_padNoteT);
+  if (_pad.type === 'transfer') return _padSaveTransfer(amount);
+  if (_pad.tfId) { dropTransfer(_pad.tfId); ownLearn(_pad.notes, 'no'); _pad.mode = 'add'; }   // a transfer turned back into an entry
   if (!_pad.picked) _padAutoCat(autoCategory(_pad.notes, _pad.type));   // saved before the note was read
   const icon = getAllCategories().find(c => c.name === _pad.category)?.icon || catIcon(_pad.category) || '💳';
   if (_pad.mode === 'edit') {
@@ -2490,13 +2506,18 @@ function padSave() {
     else if (typeof refreshFinancePage === 'function') refreshFinancePage();
   } else if (typeof refreshFinancePage === 'function') refreshFinancePage();
 }
-function renderTxPad() {
+function renderTxPad(keep) {   // keep = you are typing: change the parts around the note, not the note itself
   let el = document.getElementById('txpad');
   if (!el) { el = document.createElement('div'); el.id = 'txpad'; document.body.appendChild(el); }
   document.documentElement.classList.add('txpad-open');
   const acctLabel = _pad.source ? _sourceLabel(_pad.source) : 'Select account';
   const dateLabel = new Date(_pad.date + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   const isIncome = _pad.type === 'income';
+  if (window.__IS_APP && keep && el.querySelector('[data-p]')) {
+    const box = document.createElement('div'); box.innerHTML = _padAppHtml(acctLabel, dateLabel, isIncome);
+    box.querySelectorAll('[data-p]').forEach(n => el.querySelector(`[data-p="${n.dataset.p}"]`).replaceWith(n));
+    _lucideRefresh(); return;
+  }
   if (window.__IS_APP) { el.className = 'px'; el.innerHTML = _padAppHtml(acctLabel, dateLabel, isIncome); if (window.lucide && lucide.createIcons) lucide.createIcons(); setTimeout(() => { const inp = document.getElementById('pad-amount-input'); if (inp && !_pad.expr) inp.focus(); }, 80); return; }
   el.className = '';
   el.innerHTML = `
@@ -2572,49 +2593,51 @@ ${_pad.mode === 'add' ? `
 // settings-style rows, sticky save.
 function _padAppHtml(acctLabel, dateLabel, isIncome) {
   const cur = (STATE.settings && STATE.settings.currency) || '₹';
+  const tf = _pad.type === 'transfer', word = tf ? 'transfer' : isIncome ? 'income' : 'expense', tone = tf ? 'tra' : isIncome ? 'inc' : 'exp';
   const tops = _padTopAmounts(_pad.category, _pad.type);
   const rep = typeof recurFreqLabel === 'function' ? recurFreqLabel(_pad.repeat) : (_pad.repeat || 'One-time');
   const row = (ic, label, val, js, extra) => `<button class="px-row" onclick="${js}"><span class="px-ic"><i data-lucide="${ic}"></i></span><span class="px-l">${label}</span><span class="px-v">${val}</span>${extra || ''}<i data-lucide="chevron-right" class="px-chev"></i></button>`;
   return `
-    <div class="px-top">
+    <div class="px-top" data-p="top">
       <button class="px-x" onclick="padClose()" title="Close"><i data-lucide="x"></i></button>
-      <b>${_pad.mode === 'edit' ? 'Edit' : 'New'} ${isIncome ? 'income' : 'expense'}</b>
-      ${_pad.mode === 'add' && typeof openScanChooser === 'function' ? `<button class="px-scan" onclick="padClose();setTimeout(openScanChooser,220)" title="Add from a screenshot or SMS"><i data-lucide="scan-line"></i>Scan</button>` : '<span class="px-sp"></span>'}
+      <b>${_pad.mode === 'edit' ? 'Edit' : 'New'} ${word}</b>
+      ${_pad.tfId ? `<button class="px-x px-del" onclick="const id=_pad.tfId;padClose();deleteTransfer(id)" aria-label="Delete this transfer"><i data-lucide="trash-2"></i></button>` : _pad.mode === 'add' && typeof openScanChooser === 'function' ? `<button class="px-scan" onclick="padClose();setTimeout(openScanChooser,220)" title="Add from a screenshot or SMS"><i data-lucide="scan-line"></i>Scan</button>` : '<span class="px-sp"></span>'}
     </div>
-    <div class="px-seg">
-      <button class="${!isIncome ? 'on exp' : ''}" onclick="padSetType('expense')"><i data-lucide="arrow-up-right"></i> Expense</button>
+    <div class="px-seg" data-p="seg">
+      <button class="${word === 'expense' ? 'on exp' : ''}" onclick="padSetType('expense')"><i data-lucide="arrow-up-right"></i> Expense</button>
       <button class="${isIncome ? 'on inc' : ''}" onclick="padSetType('income')"><i data-lucide="arrow-down-left"></i> Income</button>
+      <button class="${tf ? 'on tra' : ''}" onclick="padSetType('transfer')"><i data-lucide="arrow-left-right"></i> Transfer</button>
     </div>
-    <div class="px-amt ${isIncome ? 'inc' : 'exp'}">
+    <div class="px-amt ${tone}" data-p="amt">
       <span class="px-cur">${cur}</span>
       <input type="number" inputmode="decimal" step="0.01" min="0" id="pad-amount-input" placeholder="0" value="${esc(_pad.expr)}" oninput="_pad.expr=this.value"/>
     </div>
-    ${tops.length ? `<div class="px-chips">${tops.map(a => `<button type="button" onclick="padChipAmt(${a})">${cur}${a.toLocaleString('en-IN')}</button>`).join('')}</div>` : '<div class="px-chips-sp"></div>'}
-    ${_pad.mode === 'add' && typeof padRecentHtml === 'function' ? padRecentHtml() : ''}
+    ${tf ? _padTfChips() : tops.length ? `<div class="px-chips" data-p="chips">${tops.map(a => `<button type="button" onclick="padChipAmt(${a})">${cur}${a.toLocaleString('en-IN')}</button>`).join('')}</div>` : '<div class="px-chips-sp" data-p="chips"></div>'}
+    <div data-p="rec">${_pad.mode === 'add' && typeof padRecentHtml === 'function' ? padRecentHtml() : ''}</div>
     <div class="px-card">
       <div class="px-row px-note"><span class="px-ic"><i data-lucide="pencil-line"></i></span>
-        <textarea id="pad-note" rows="1" placeholder="What for? KFC, petrol, rent…" oninput="padNote(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${esc(_pad.notes)}</textarea>
+        <textarea id="pad-note" rows="1" placeholder="What for? KFC, petrol, ICICI to SBI…" oninput="padNote(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">${esc(_pad.notes)}</textarea>
         <button onclick="event.stopPropagation();openCalcPage()" title="Calculator"><i data-lucide="calculator"></i></button>
         <button class="mic" onclick="event.stopPropagation();openVoicePage()" title="Speak to add"><i data-lucide="mic"></i></button></div>
+      <div class="px-rows" data-p="rows">${tf ? _padTfRows() : `<div id="pad-own">${_padAskHtml()}</div>
       <button class="px-row" onclick="padPickCategory()"><span class="px-ic"><i data-lucide="shapes"></i></span><span class="px-l">Category</span><span class="px-v" id="pad-cat">${_padCatHtml()}</span><i data-lucide="chevron-right" class="px-chev"></i></button>
-      ${row('wallet', 'Account', esc(acctLabel), 'padPickAccount()')}
+      ${row('wallet', 'Account', esc(acctLabel), 'padPickAccount()')}`}
       <div class="px-row px-dt"><span class="px-ic"><i data-lucide="calendar-clock"></i></span><span class="px-l">When</span>
         <label class="px-pill">${dateLabel}<input type="date" value="${_pad.date}" onchange="padSetDate(this.value)"/></label>
-        <label class="px-pill">${_fmtTime(_pad.time)}<input type="time" value="${_pad.time}" onchange="padSetTime(this.value)"/></label></div>
+        <label class="px-pill">${_fmtTime(_pad.time)}<input type="time" value="${_pad.time}" onchange="padSetTime(this.value)"/></label></div></div>
     </div>
-    <div class="px-card">
+    ${tf ? _padTfNote() : `<div class="px-card" data-p="more">
       ${row('tag', 'Subcategory', _pad.subcategory ? esc(_pad.subcategory) : '<em>None</em>', 'padPickSubcat()')}
       ${row('hash', 'Tag', _pad.tag ? '#' + esc(_pad.tag) : '<em>None</em>', 'padPickTag()')}
       ${row('repeat', 'Repeat', esc(rep), 'padPickRepeat()')}
-    </div>
+    </div>`}
     ${_pad.mode === 'add' ? `<div class="px-imp"><span>Import</span>
       <button onclick="openSmsParser()"><i data-lucide="message-square-text"></i> SMS</button>
       <button onclick="openCsvImport()"><i data-lucide="file-spreadsheet"></i> CSV</button>
       <button onclick="openPdfImport()"><i data-lucide="file-text"></i> PDF</button>
       <button onclick="openBulkEntry()"><i data-lucide="calendar-days"></i> Bulk</button>
-      <button onclick="padClose();if(typeof openTransferModal==='function')openTransferModal()"><i data-lucide="arrow-left-right"></i> Transfer</button>
     </div>` : ''}
-    <div class="px-foot"><button class="px-save ${isIncome ? 'inc' : 'exp'}" onclick="padSave()"><i data-lucide="check"></i> Save ${isIncome ? 'income' : 'expense'}</button></div>`;
+    <div class="px-foot" data-p="foot"><button class="px-save ${tone}" onclick="padSave()"><i data-lucide="check"></i> Save ${word}</button></div>`;
 }
 
 // Records filter modal — reuses the existing _finType / _finCategory / _finSort + search
@@ -2633,7 +2656,7 @@ function openRecordsFilter() {
         <div class="f2-search"><i data-lucide="search"></i><input type="text" id="rf-search" value="${esc(_recSearch)}" placeholder="Search notes, amounts, dates…" oninput="_recSearch=this.value; if(typeof renderRecordsMyMoney==='function')renderRecordsMyMoney();"/></div>
         <div class="f2-chips">${['today', 'this week', 'last 7 days', 'last month', '> 1000', 'income'].map(c => `<button type="button" onclick="setRecSmartSearch('${c}')">${c}</button>`).join('')}</div>
         <p class="f2-l">Type</p>
-        ${seg('rf-type', _finType, [['all', 'All'], ['expense', 'Expense'], ['income', 'Income']])}
+        ${seg('rf-type', _finType, [['all', 'All'], ['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']])}
         <p class="f2-l">Category</p>
         <input type="hidden" id="rf-cat" value="${esc(_finCategory)}"/>
         <div class="f2-cats">${[['all', 'All', '']].concat(cats.map(c => [c, c, catColor(c)])).map(([v, l, col]) => `<button type="button" class="${v === _finCategory ? 'on' : ''}" onclick="f2Pick(this,'rf-cat','${escJs(v)}')">${col ? `<i style="background:${col}"></i>` : ''}${esc(l)}</button>`).join('')}</div>
@@ -2669,6 +2692,7 @@ function openRecordsFilter() {
         <option value="all" ${sel('all', _finType)}>All types</option>
         <option value="income" ${sel('income', _finType)}>💚 Income only</option>
         <option value="expense" ${sel('expense', _finType)}>❤️ Expense only</option>
+        <option value="transfer" ${sel('transfer', _finType)}>⇄ Own transfers only</option>
       </select></div>
     <div class="form-group"><label class="form-label">Category</label>
       <select id="rf-cat" class="form-input">${catOpts}</select></div>
@@ -2980,7 +3004,7 @@ function openAccountMenu(type, i) {
     },
     card: {
       list: STATE.creditCards, title: '💳 Card Options',
-      logLabel: 'Pay / Update Outstanding', logIcon: 'credit-card',
+      logLabel: 'Update amount due', logIcon: 'credit-card',
       log: a => `openUpdateCCModal('${a.id}')`,
       edit: `editCreditCard(${i})`, del: `deleteCreditCard(${i})`, delLabel: 'Delete Card',
       add: `addCreditCard()`, addLabel: 'Add New Card', importMode: 'card',
@@ -3857,6 +3881,7 @@ function openAddTxModal(defaultType) {
         <option value="yearly">Yearly</option>`}
       </select></div>
     <div class="form-group"><label class="form-label">Description</label><input type="text" id="tx-desc" class="form-input" placeholder="What was this for? e.g. KFC, petrol, rent" oninput="recAutoCategory()"/></div>
+    <div class="form-group" id="tx-own" style="display:none"></div>
     <div class="form-group"><label class="form-label">📎 Receipt <span style="opacity:.6;font-weight:400">(optional)</span></label>
       <input type="file" id="tx-receipt" class="form-input" accept="image/*" capture="environment" onchange="_txReceiptPreview(this,'tx-receipt-img')"/>
       <img id="tx-receipt-img" style="display:none;margin-top:10px;max-width:100%;border-radius:12px"/></div>
@@ -3884,6 +3909,11 @@ function saveTx() {
   const time = document.getElementById('tx-time')?.value || '';
   const receipt = _pendingReceipt || '';
   if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
+  const own = document.getElementById('tx-own');
+  if (own && own.querySelector('input:checked')) {   // your own money moving
+    const t = addTransfer({ from: own._m.from, to: own._m.to, kind: own._m.kind, amount, date, time, note: description }); if (!own._m.sure) ownLearn(description, type === 'income' ? t.from : t.to);
+    saveState(); closeModal(); toast(`${_tfWord(t)}: not counted as ${type === 'income' ? 'income' : 'an expense'} ✓`, 'success'); refreshFinancePage(); return;
+  }
   const dupe = _findDuplicate(amount, date, description, null);
   if (dupe) {
     _pendingTx = { type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn };
@@ -4637,14 +4667,24 @@ function _impCard(p, r, i, removeFn, sumFn, extra) {
     <div class="imp-a"><input type="text" class="form-input imp-name" id="${p}-desc-${i}" value="${esc(r.description)}" placeholder="Name" aria-label="Name" onchange="_impGuess('${p}',${i})"/>
       <button class="imp-x" onclick="${removeFn}(${i})" aria-label="Leave this one out"><i data-lucide="x"></i></button></div>
     <div class="imp-b"><input type="number" class="form-input" id="${p}-amount-${i}" value="${r.amount}" step="0.01" min="0" aria-label="Amount" oninput="${sumFn}()"/>
-      <select class="form-input" id="${p}-type-${i}" aria-label="Type" onchange="_impGuess('${p}',${i});${sumFn}()">
-        <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>Expense</option><option value="income" ${r.type === 'income' ? 'selected' : ''}>Income</option></select></div>
+      <select class="form-input" id="${p}-type-${i}" data-dir="${r.type}" aria-label="Type" onchange="_impType('${p}',${i});${sumFn}()">
+        <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>Expense</option><option value="income" ${r.type === 'income' ? 'selected' : ''}>Income</option><option value="transfer">Transfer</option></select></div>
     <div class="imp-b"><select class="form-input imp-cat" id="${p}-cat-${i}" aria-label="Category" onchange="_impPick('${p}',${i})">${_makeSrCatOptions(r.category, r.type)}</select>
       <input type="date" class="form-input imp-date" id="${p}-date-${i}" value="${r.date}" aria-label="Date"/></div>
+    <div class="imp-own" id="${p}-own-${i}" style="display:none"></div>
     ${extra || ''}</div>`;
 }
 function _impGuess(p, i) {
-  const sel = _impEl(p, 'cat', i), type = _impEl(p, 'type', i).value, fit = Money.catType(sel.value);
+  const sel = _impEl(p, 'cat', i), T = _impEl(p, 'type', i), m = sel._own = _impOwn(p, i);
+  if (!T.dataset.hand) T.value = m && m.sure ? 'transfer' : _impDir(p, i);
+  const type = T.value;
+  if (type === 'transfer') {   // your own money: the box asks for the other account instead of a category
+    if (!sel.dataset.tf) { delete sel.dataset.picked; sel.dataset.tf = '1'; sel.innerHTML = _tfOptions(_impEnd(p, i), 'Other account'); } else if (!sel.dataset.picked) sel.value = _impEnd(p, i);
+    _impOwnLine(p, i); _impCount(p); return;
+  }
+  if (sel.dataset.tf) { delete sel.dataset.tf; delete sel.dataset.picked; sel.innerHTML = _makeSrCatOptions('', type); }
+  _impOwnLine(p, i);
+  const fit = Money.catType(sel.value);
   if (fit !== 'both' && fit !== type) delete sel.dataset.picked;
   sel.innerHTML = _makeSrCatOptions(sel.dataset.picked ? sel.value : autoCatName(_impEl(p, 'desc', i).value, type), type);
   _impCount(p);
@@ -4654,7 +4694,7 @@ function _impPick(p, i) {
   sel.dataset.picked = '1';
   const same = key ? _impRows(p).filter(j => j !== i && !_impEl(p, 'cat', j).dataset.picked && _impEl(p, 'type', j).value === type && _acKey(_impEl(p, 'desc', j).value) === key) : [];
   same.forEach(j => { _impEl(p, 'cat', j).value = sel.value; });
-  if (same.length) toast(`${same.length} more "${name.slice(0, 24)}" also set to ${sel.value}`, 'success');
+  if (same.length) toast(`${same.length} more "${name.slice(0, 24)}" also set to ${sel.selectedOptions[0].textContent.trim()}`, 'success');
   _impCount(p);
 }
 // "38 of 42 have a category", and one tap jumps to the next one that is still in Other
@@ -4671,10 +4711,12 @@ function _impNext(p) {
 }
 // The rows as entries ready to save. What you picked by hand is remembered for next time.
 function _impCollect(p, dateFn) {
-  const cats = getAllCategories(), out = [];
+  const cats = getAllCategories(), out = []; _impMoves = [];
   _impRows(p).forEach(i => {
     const sel = _impEl(p, 'cat', i), category = sel.value, description = _impEl(p, 'desc', i).value.trim(), amount = parseFloat(_impEl(p, 'amount', i).value);
     if (!amount || amount <= 0) return;
+    if (sel.dataset.tf) return _impMove(p, i, amount, dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), description);
+    if (sel._own && _impEl(p, 'type', i).dataset.hand) { const r = _impRow(p, i); ownLearn(r.raw || description, 'no', r.shown === description ? r.description : description); }   // you said it is not yours
     if (sel.dataset.picked && description && !/^other/i.test(category)) setCategoryRule(description, category);
     out.push({ id: genId(), type: _impEl(p, 'type', i).value, amount, date: dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), category, icon: cats.find(c => c.name === category)?.icon || '💳', description, createdAt: new Date().toISOString() });
   });
@@ -4687,6 +4729,7 @@ function renderSmsResults() {
   if (!list || !wrap) return;
 
   list.innerHTML = _smsResults.map((r, i) => _impCard('sr', r, i, 'removeSmsResult', 'updateSmsSummary', r.balance !== null ? `<div style="font-size:12px;color:var(--text3);margin-top:6px">💰 Bal after: ${fmt(r.balance)}</div>` : '')).join('');
+  _impMe = ''; _impOwnAll('sr');
   _lucideRefresh();
 
   wrap.style.display = '';
@@ -4700,28 +4743,7 @@ function removeSmsResult(i) {
   updateSmsSummary();
 }
 
-function updateSmsSummary() {
-  let totalExpense = 0, totalIncome = 0, count = 0;
-  _smsResults.forEach((r, i) => {
-    const card = document.getElementById(`sms-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-    const type   = document.getElementById(`sr-type-${i}`)?.value;
-    const amount = parseFloat(document.getElementById(`sr-amount-${i}`)?.value) || 0;
-    if (type === 'expense') totalExpense += amount;
-    else totalIncome += amount;
-    count++;
-  });
-
-  _impCount('sr');
-  const el = document.getElementById('sms-summary');
-  if (!el) return;
-  if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
-
-  const parts = [];
-  if (totalExpense > 0) parts.push(`<span style="color:#ef4444">💸 Total Expense: ${fmt(totalExpense)}</span>`);
-  if (totalIncome  > 0) parts.push(`<span style="color:#10b981">💰 Total Income: ${fmt(totalIncome)}</span>`);
-  el.innerHTML = `${parts.join(' &nbsp;·&nbsp; ')} &nbsp;·&nbsp; <span style="color:var(--text2)">${count} transaction${count>1?'s':''}</span>`;
-}
+function updateSmsSummary() { const h = _impTotals('sr'), el = document.getElementById('sms-summary'); if (el) el.innerHTML = h || '<span style="color:var(--text3)">No transactions selected</span>'; }
 
 function showSmsStatus(msg, type) {
   const el = document.getElementById('sms-status');
@@ -4733,9 +4755,9 @@ function showSmsStatus(msg, type) {
 }
 
 function saveAllParsedSms() {
-  const toSave = _impCollect('sr');
+  const toSave = _impCollect('sr'), moved = _impSaveMoves();
 
-  if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
+  if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
 
   STATE.transactions = STATE.transactions || [];
   // ── De-duplication: skip any parsed tx that already exists (same type + amount
@@ -4747,13 +4769,13 @@ function saveAllParsedSms() {
   let dupes = 0;
   const fresh = toSave.filter(tx => { if (existsAlready(tx)) { dupes++; return false; } return true; });
 
-  if (!fresh.length) { closeModal(); toast(`All ${dupes} transaction${dupes>1?'s':''} already exist — nothing added`, 'info'); return; }
+  if (!fresh.length && !moved) { closeModal(); toast(`All ${dupes} transaction${dupes>1?'s':''} already exist — nothing added`, 'info'); return; }
 
   // Prepend newest-first (reverse so the first SMS in the list ends up first in array)
   [...fresh].reverse().forEach(tx => STATE.transactions.unshift(tx));
   saveState();
 
-  if (typeof addXP === 'function') addXP(10 * fresh.length, `${fresh.length} SMS transaction${fresh.length>1?'s':''} logged`);
+  if (fresh.length && typeof addXP === 'function') addXP(10 * fresh.length, `${fresh.length} SMS transaction${fresh.length>1?'s':''} logged`);
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
 
   closeModal();
@@ -4763,7 +4785,7 @@ function saveAllParsedSms() {
   if (dupes > 0) summary += ` (${dupes} duplicate${dupes>1?'s':''} skipped)`;
   if (expTotal > 0) summary += ` Expense: ${fmt(expTotal)}`;
   if (incTotal > 0) summary += ` Income: ${fmt(incTotal)}`;
-  toast(summary + ' 🎉', 'success');
+  toast(summary + moved + ' 🎉', 'success');
   refreshFinancePage();
 }
 
@@ -4776,7 +4798,7 @@ function parseBankSms(sms) {
   const loNoCc   = lo.replace(/credit\s+card/g, 'cc');
   const isCredit = /\b(credited|received|deposited|refund|cashback|salary|added|money received)\b/.test(loNoCc) ||
                    /\bcredit\b/.test(loNoCc);
-  const isDebit  = /\b(debited|debit|spent|paid|withdrawn|charged|payment of|sent|purchase)\b/.test(lo);
+  const isDebit  = /\b(debited|debit|spent|paid|withdrawn|charged|payment of(?!.{0,60}\b(received|credited))|sent|purchase)\b/.test(lo);
   if (!isCredit && !isDebit) return null;
   // Debit always wins when both signals are present ("Credit Card XX debited")
   const type = isDebit ? 'expense' : 'income';
@@ -4787,7 +4809,7 @@ function parseBankSms(sms) {
     /(?:inr|rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)/i,      // INR 1,234.56
     /([\d,]+(?:\.\d{1,2})?)\s*\/-/,                     // Rs.500/-
     /([\d,]+(?:\.\d{1,2})?)\s*(?:inr|rs\.?)/i,          // 1234 Rs
-    /(?:of|for|amount[:\s]+)(?:inr|rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /(?:of|for|amount[:\s]+|debited by|credited by)\s*(?:inr|rs\.?|₹)?\s*([\d,]+(?:\.\d{1,2})?)/i,   // SBI: "debited by 250.0 on date"
   ];
   for (const re of amtRe) {
     const m = sms.match(re);
@@ -4819,18 +4841,23 @@ function parseBankSms(sms) {
     if (m) { try { const d = fn(m); if (d) date = d; } catch {} break; }
   }
 
-  // Merchant / description
+  // Who was paid, or who sent it, in the words of ICICI, SBI, HDFC, Axis, Kotak…
   let description = '';
+  const who = "((?!(?:rs|inr|your|a\\/?c|acct|https?|report|dispute|details|any|more|block|cust)\\b)[a-z][\\w&@.*'/ -]{1,44}?)(?=\\s*(?:\\.(?:\\s|$)|[,;(]|\\b(?:on|ref|refno|upi|utr|avl|bal|not you|if not|via)\\b|$))";
   const mercRe = [
-    /(?:to vpa|at |merchant[:\s]+|towards |for )\s*([A-Za-z0-9@._\- ]{3,40}?)(?=[,.\s](?:avl|bal|ref|utr|on\s|\d{2}[\/\-]|$))/i,
-    /info[:\s]+([A-Za-z0-9@._\- ]{3,40}?)(?:[,.\s]|$)/i,
-    /upi[- ]([A-Za-z0-9@._\- ]{3,40}?)(?=[,.\s]|$)/i,
-    /via ([A-Za-z0-9 ]{3,30}?)(?:\s+on\s|\s+ref|[,.]|$)/i,
+    '[;&]\\s*([a-z0-9][^;&]{1,50}?)\\s+(?:is |has been )?credited',      // "…debited for Rs 250.00 on 24-Dec-26; KFC credited"
+    'upi/\\w+/\\d+/' + who,
+    '(?:trf to|to vpa|transfer(?:red)? (?:to|from)|on \\d[\\w/-]+ on) ' + who,
+    ...(type === 'income' ? ['\\bfrom ' + who] : ['\\bto ' + who]),
+    '(?:\\bat|merchant[:\\s]+|\\btowards|\\bfor) ' + who,
+    'info[:\\s]+([a-z0-9][^.;]{2,60})',
+    'upi[- ]' + who,
+    'via ' + who,
   ];
   for (const re of mercRe) {
-    const m = sms.match(re);
-    if (m?.[1]?.trim().length > 2) {
-      description = m[1].trim().replace(/@\S+/g, '').replace(/\s+/g,' ').trim();
+    const m = sms.match(new RegExp(re, 'i'));
+    if (m?.[1]?.trim().length > 1) {
+      description = _bankRowName(m[1].trim().replace(/@\S+/g, '').replace(/\s+/g,' ').trim());
       break;
     }
   }
@@ -4838,11 +4865,11 @@ function parseBankSms(sms) {
 
   // Available balance
   let balance = null;
-  const balM = sms.match(/(?:avl\.?|available|bal\.?|balance)[^₹\d]*([\d,]+(?:\.\d{1,2})?)/i);
+  const balM = sms.match(/(?:avl\.?|available|bal\.?|balance)(?!\s*(?:credit )?(?:limit|lmt))[^₹\d]*([\d,]+(?:\.\d{1,2})?)/i);
   if (balM) balance = parseFloat(balM[1].replace(/,/g,''));
 
   const category = (autoCategory(description, type) || autoCategory(sms, type) || { cat: autoCatName('', type) }).cat;   // the shop first, then the whole message
-  return { type, amount, date, description, category, balance };
+  return { type, amount, date, description, category, balance, raw: sms };
 }
 
 // ===== INVESTMENTS PAGE =====
@@ -7701,9 +7728,9 @@ function handleCsvFileSelect(input) {
         // Prefer a sheet named "Transactions", else the first non-empty sheet
         let sheetName = wb.SheetNames.find(n => /transaction/i.test(n)) || wb.SheetNames[0];
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, blankrows: false, raw: false });
-        _csvResults = parseSheetRows(rows);
+        _csvResults = parseSheetRows(rows); _impMe = _tfStatement(rows.map(r => r.join(' ')).join('\n'));
       } else {
-        _csvResults = parseCsvText(e.target.result);
+        _csvResults = parseCsvText(e.target.result); _impMe = _tfStatement(e.target.result);
       }
 
       if (!_csvResults.length) {
@@ -7767,9 +7794,9 @@ function parseSheetRows(rows) {
     for (const di of descIdxs) { const v = cell(di); if (v) { description = v; break; } }
     if (!description) description = type === 'income' ? 'Credit' : 'Debit';
     const date = iDate >= 0 ? _parseCsvDate(cell(iDate)) : today();
-    const category = _importCategory(description, type, cell(iCat));
+    const category = _importCategory(description, type, cell(iCat)), rawName = description;
     description = _bankRowName(description);
-    out.push({ type, amount, date: date || today(), description, category });
+    out.push({ type, amount, date: date || today(), description, category, raw: rawName });
   }
   return out;
 }
@@ -7895,7 +7922,7 @@ function parseCsvText(text) {
     if (!amount || amount <= 0) return;
     if (!description) description = type === 'income' ? 'Credit' : 'Debit';
     const catIdx = headers.findIndex(h => h.includes('category'));
-    results.push({ type, amount, date: date || today(), description: _bankRowName(description), category: _importCategory(description, type, catIdx >= 0 ? cell(catIdx) : '') });
+    results.push({ type, amount, date: date || today(), description: _bankRowName(description), category: _importCategory(description, type, catIdx >= 0 ? cell(catIdx) : ''), raw: description });
   });
 
   return results;
@@ -7947,6 +7974,7 @@ function renderCsvResults() {
   const wrap = document.getElementById('csv-results-wrap');
   if (!list || !wrap) return;
   list.innerHTML = _csvResults.map((r, i) => _impCard('cv', r, i, 'removeCsvResult', 'updateCsvSummary')).join('');
+  _impOwnAll('cv');
   _lucideRefresh();
   wrap.style.display = '';
   wrap.classList.add('imp-ready');
@@ -7959,37 +7987,19 @@ function removeCsvResult(i) {
   updateCsvSummary();
 }
 
-function updateCsvSummary() {
-  let totalExpense = 0, totalIncome = 0, count = 0;
-  _csvResults.forEach((_, i) => {
-    const card = document.getElementById(`csv-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-    const type   = document.getElementById(`cv-type-${i}`)?.value;
-    const amount = parseFloat(document.getElementById(`cv-amount-${i}`)?.value) || 0;
-    if (type === 'expense') totalExpense += amount; else totalIncome += amount;
-    count++;
-  });
-  _impCount('cv');
-  const el = document.getElementById('csv-summary');
-  if (!el) return;
-  if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
-  const parts = [];
-  if (totalExpense > 0) parts.push(`<span style="color:#ef4444">💸 Expense: ${fmt(totalExpense)}</span>`);
-  if (totalIncome  > 0) parts.push(`<span style="color:#10b981">💰 Income: ${fmt(totalIncome)}</span>`);
-  el.innerHTML = `${parts.join(' &nbsp;·&nbsp; ')} &nbsp;·&nbsp; <span style="color:var(--text2)">${count} transaction${count>1?'s':''}</span>`;
-}
+function updateCsvSummary() { const h = _impTotals('cv'), el = document.getElementById('csv-summary'); if (el) el.innerHTML = h || '<span style="color:var(--text3)">No transactions selected</span>'; }
 
 function saveAllCsvTx() {
-  const toSave = _impCollect('cv');
-  if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
+  const toSave = _impCollect('cv'), moved = _impSaveMoves();
+  if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
   saveState();
-  if (typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} CSV transaction${toSave.length>1?'s':''} imported`);
+  if (toSave.length && typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} CSV transaction${toSave.length>1?'s':''} imported`);
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from CSV! 🎉`, 'success');
+  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from CSV! 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true); else refreshFinancePage();
 }
 
@@ -8027,17 +8037,19 @@ function addBulkRow() {
   div.innerHTML = `
     <button onclick="removeBulkRow(${i})" title="Remove" style="position:absolute;top:8px;right:10px;background:rgba(239,68,68,0.12);border:none;color:#ef4444;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:13px;line-height:1.6">✕</button>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px;margin-bottom:8px;padding-right:44px">
-      <select class="form-input" id="br-type-${i}" onchange="_impGuess('br',${i});updateBulkSummary()" style="font-size:12px;padding:4px 8px">
+      <select class="form-input" id="br-type-${i}" data-dir="expense" onchange="_impType('br',${i});updateBulkSummary()" style="font-size:12px;padding:4px 8px">
         <option value="expense">❤️ Expense</option>
         <option value="income">💚 Income</option>
+        <option value="transfer">⇄ Transfer</option>
       </select>
       <input type="number" class="form-input" id="br-amount-${i}" placeholder="Amount ₹" min="0" step="0.01"
         oninput="updateBulkSummary()" style="font-size:13px;font-weight:700;padding:4px 8px"/>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <input type="text" class="form-input" id="br-desc-${i}" placeholder="What for? e.g. KFC" oninput="_impGuess('br',${i})" style="font-size:12px;padding:4px 8px"/>
+      <input type="text" class="form-input" id="br-desc-${i}" placeholder="What for? e.g. KFC" oninput="_impGuess('br',${i});updateBulkSummary()" style="font-size:12px;padding:4px 8px"/>
       <select class="form-input" id="br-cat-${i}" onchange="_impPick('br',${i})" style="font-size:12px;padding:4px 8px">${_makeSrCatOptions('', 'expense')}</select>
-    </div>`;
+    </div>
+    <div class="imp-own" id="br-own-${i}" style="display:none"></div>`;
   wrap.appendChild(div);
 }
 
@@ -8051,39 +8063,20 @@ function updateBulkRowDates() {
   // date is shared — nothing per-row to update, but keep hook for future use
 }
 
-function updateBulkSummary() {
-  let totalExpense = 0, totalIncome = 0, count = 0;
-  for (let i = 0; i < _bulkRows; i++) {
-    const row = document.getElementById(`bulk-row-${i}`);
-    if (!row || row.style.display === 'none') continue;
-    const type   = document.getElementById(`br-type-${i}`)?.value;
-    const amount = parseFloat(document.getElementById(`br-amount-${i}`)?.value) || 0;
-    if (!amount) continue;
-    if (type === 'expense') totalExpense += amount; else totalIncome += amount;
-    count++;
-  }
-  const el = document.getElementById('bulk-summary');
-  if (!el) return;
-  if (!count) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  const parts = [];
-  if (totalExpense > 0) parts.push(`<span style="color:#ef4444">💸 Expense: ${fmt(totalExpense)}</span>`);
-  if (totalIncome  > 0) parts.push(`<span style="color:#10b981">💰 Income: ${fmt(totalIncome)}</span>`);
-  el.innerHTML = `${parts.join(' &nbsp;·&nbsp; ')} &nbsp;·&nbsp; <span style="color:var(--text2)">${count} entr${count>1?'ies':'y'}</span>`;
-}
+function updateBulkSummary() { const h = _impTotals('br'), el = document.getElementById('bulk-summary'); if (el) { el.innerHTML = h; el.style.display = h ? '' : 'none'; } }
 
 function saveBulkEntries() {
   const date = document.getElementById('bulk-date')?.value || today();
-  const toSave = _impCollect('br', () => date);
-  if (!toSave.length) { toast('Add at least one valid amount', 'error'); return; }
+  const toSave = _impCollect('br', () => date), moved = _impSaveMoves();
+  if (!toSave.length && !moved) { toast('Add at least one valid amount', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
   saveState();
-  if (typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} bulk transaction${toSave.length>1?'s':''} logged`);
+  if (toSave.length && typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} bulk transaction${toSave.length>1?'s':''} logged`);
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} saved! +${toSave.length * 10} XP 🎉`, 'success');
+  toast(`${toSave.length} transaction${toSave.length>1?'s':''} saved! +${toSave.length * 10} XP 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true); else refreshFinancePage();
 }
 
@@ -8180,7 +8173,7 @@ function _parseStatementText(text) {
       type = (lo.includes('paid') || lo.includes('sent') || lo.includes('to ')) ? 'expense' : 'income';
     }
 
-    results.push({ type, amount: amt, date, description, category: autoCatName(description, type) });
+    results.push({ type, amount: amt, date, description, category: autoCatName(description, type), raw: description });
   });
 
   // Deduplicate by amount+date+description
@@ -8305,6 +8298,7 @@ async function handlePdfFileSelect(input) {
 
     // Try PhonePe/GPay UPI-statement parser first (most specific)
     _pdfResults = _parseUpiStatementPdf(fullText);
+    _impMe = _pdfResults.length ? '' : _tfStatement(fullText);   // there every row names its own account
 
     // Then CSV-style tabular bank statements
     if (!_pdfResults.length) _pdfResults = _parsePdfAsTable(fullText);
@@ -8385,7 +8379,7 @@ function _parsePdfAsTable(text) {
       : r.vals.length > 1 ? (r.vals[0] > 0 ? 'expense' : 'income') : null;   // "withdrawal, deposit" with 0.00 in one of them
     if (!type) type = /(^|[^a-z])(cr|credit|deposit|received|salary|refund|int\.? ?pd|by transfer)([^a-z]|$)/i.test(r.name) ? 'income' : 'expense';
     const description = _bankRowName(r.name).slice(0, 90);
-    return { type, amount: r.amount, date: r.date, description, category: (autoCategory(description, type) || autoCategory(r.name, type) || { cat: autoCatName('', type) }).cat, _k: r.bal };
+    return { type, amount: r.amount, date: r.date, description, category: (autoCategory(description, type) || autoCategory(r.name, type) || { cat: autoCatName('', type) }).cat, raw: r.name, _k: r.bal };
   });
 
   // The same row twice (a page header repeats it)
@@ -8486,7 +8480,12 @@ function _parseUpiStatementPdf(text) {
       if (t) { txId = t[1]; break; }
     }
 
-    results.push({ type, amount, date, description: merchant, category, _txId: txId });
+    // "Paid by XXXXXX1234": which of your accounts it left
+    let me = '';
+    for (let j = i + 1; j < Math.min(lines.length, i + 7) && !me && !TX_RE.test(lines[j]); j++) me = (lines[j].match(/(?:paid by|paid from|debited from|credited to)\s+(.+)$/i) || [])[1] || '';
+    me = me && _tfTokens(me, _tfAccounts()).find(t => t.m && t.m.a);
+
+    results.push({ type, amount, date, description: merchant, category, raw: action + ' ' + merchant, me: me ? me.m.a.ref : '', _txId: txId });
   }
 
   // Dedupe by Transaction ID when available, otherwise by amount|date|description
@@ -8508,6 +8507,7 @@ function renderPdfResults() {
         <span style="flex:1">⚠️ The ₹ sign may have been read as a digit. Did you mean <b style="color:var(--text)">${fmt(r.altAmount)}</b>?</span>
         <button onclick="fixPdfAmount(${i}, ${r.altAmount})" style="background:#f59e0b;border:none;color:#fff;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Use ${fmt(r.altAmount)}</button>
       </div>` : '')).join('');
+  _impOwnAll('pf');
   _lucideRefresh();
   wrap.style.display = '';
   wrap.classList.add('imp-ready');
@@ -8591,37 +8591,19 @@ function fixPdfAmount(i, val) {
   updatePdfSummary();
 }
 
-function updatePdfSummary() {
-  let totalExpense = 0, totalIncome = 0, count = 0;
-  _pdfResults.forEach((_, i) => {
-    const card = document.getElementById(`pdf-card-${i}`);
-    if (!card || card.style.display === 'none') return;
-    const type   = document.getElementById(`pf-type-${i}`)?.value;
-    const amount = parseFloat(document.getElementById(`pf-amount-${i}`)?.value) || 0;
-    if (type === 'expense') totalExpense += amount; else totalIncome += amount;
-    count++;
-  });
-  _impCount('pf');
-  const el = document.getElementById('pdf-summary');
-  if (!el) return;
-  if (!count) { el.innerHTML = '<span style="color:var(--text3)">No transactions selected</span>'; return; }
-  const parts = [];
-  if (totalExpense > 0) parts.push(`<span style="color:#ef4444">💸 Expense: ${fmt(totalExpense)}</span>`);
-  if (totalIncome  > 0) parts.push(`<span style="color:#10b981">💰 Income: ${fmt(totalIncome)}</span>`);
-  el.innerHTML = `${parts.join(' &nbsp;·&nbsp; ')} &nbsp;·&nbsp; <span style="color:var(--text2)">${count} transaction${count>1?'s':''}</span>`;
-}
+function updatePdfSummary() { const h = _impTotals('pf'), el = document.getElementById('pdf-summary'); if (el) el.innerHTML = h || '<span style="color:var(--text3)">No transactions selected</span>'; }
 
 function saveAllPdfTx() {
-  const toSave = _impCollect('pf');
-  if (!toSave.length) { toast('No valid transactions to save', 'error'); return; }
+  const toSave = _impCollect('pf'), moved = _impSaveMoves();
+  if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
   saveState();
-  if (typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} PDF transaction${toSave.length>1?'s':''} imported`);
+  if (toSave.length && typeof addXP === 'function') addXP(10 * toSave.length, `${toSave.length} PDF transaction${toSave.length>1?'s':''} imported`);
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from PDF! 🎉`, 'success');
+  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from PDF! 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true);
   else refreshFinancePage();
 }

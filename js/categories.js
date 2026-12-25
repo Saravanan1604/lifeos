@@ -266,10 +266,11 @@ function processRecurring() {
       const next = _advanceDate(r.nextDate, r.frequency, r.day);
       if (!(next > r.nextDate)) break;   // unknown repeat: never post the same day twice
       const tx = { ..._autoStep(r, next), type: r.type, amount: r.amount, category: r.category, icon: r.icon || (typeof catIcon === 'function' ? catIcon(r.category) : '💳'), description: r.description || r.category, subcategory: r.subcategory || '', source: r.source || '', createdAt: new Date().toISOString() };
+      posted++;
+      if (postAsOwn(tx)) continue;   // a card bill or own transfer
       STATE.transactions = STATE.transactions || [];
       STATE.transactions.unshift(tx);
       if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
-      posted++;
     }
   });
   if (posted) { if (typeof saveState === 'function') saveState(); if (typeof toast === 'function') toast(`Posted ${posted} recurring transaction${posted > 1 ? 's' : ''}`, 'success'); }
