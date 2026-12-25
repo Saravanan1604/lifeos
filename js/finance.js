@@ -87,6 +87,8 @@ if (typeof window.esc !== 'function') {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+// The same for text inside a button's code: onclick="open('${escJs(name)}')"
+window.escJs = s => esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n'));
 
 // Current local time HH:MM (used as the non-mandatory default)
 function _nowTime() { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
@@ -314,7 +316,7 @@ function renderRecordsMyMoney() {
       const chip = srcName ? `<span class="mm-chip">${esc(srcName)}</span>` : '';
       const note = t.description ? `<span class="mm-note">"${esc(t.description)}"</span>` : '';
       const sub = t.subcategory ? `<span class="mm-note">› ${esc(t.subcategory)}</span>` : '';
-      const tagChip = t.tag ? `<span class="mm-note mm-tag" onclick="event.stopPropagation();openTagDetail('${esc(t.tag).replace(/'/g, "\\'")}')" style="color:#6366f1;font-weight:700;cursor:pointer">#${esc(t.tag)}</span>` : '';
+      const tagChip = t.tag ? `<span class="mm-note mm-tag" onclick="event.stopPropagation();openTagDetail('${escJs(t.tag)}')" style="color:#6366f1;font-weight:700;cursor:pointer">#${esc(t.tag)}</span>` : '';
       const tm = t.time ? `<span class="mm-note">🕒 ${_fmtTime(t.time)}</span>` : '';
       const seld = _recSel.has(t.id);
       return `
@@ -324,10 +326,10 @@ function renderRecordsMyMoney() {
         </div>
         <div class="mm-row ${seld ? 'sel' : ''}" data-id="${t.id}" onclick="recRowTap('${t.id}')">
           ${_recSelectMode ? `<span class="mm-check ${seld ? 'on' : ''}">${seld ? '✓' : ''}</span>` : ''}
-          <div class="mm-ic" style="background:${catColor(t.category)};--c:${catColor(t.category)}" onclick="event.stopPropagation();if(typeof openQuickCat==='function'&&!_recSelectMode)openQuickCat('${t.id}');else openCategoryDetail('${(t.category||'Other').replace(/'/g,"\\'")}')">${catIconHtml(t.category)}</div>
+          <div class="mm-ic" style="background:${catColor(t.category)};--c:${catColor(t.category)}" onclick="event.stopPropagation();if(typeof openQuickCat==='function'&&!_recSelectMode)openQuickCat('${t.id}');else openCategoryDetail('${escJs(t.category||'Other')}')">${catIconHtml(t.category)}</div>
           ${window.__IS_APP ? `<div class="mm-mid tl-mid">
             <p class="mm-cat">${esc(t.description || t.category || '—')}${t.recurringId ? ' <i data-lucide="repeat" class="mm-recur-ic"></i>' : ''}</p>
-            <p class="tl-sub">${[esc(t.description ? (t.category || '') : ''), t.subcategory ? esc(t.subcategory) : '', esc(srcName), t.time ? _fmtTime(t.time) : ''].filter(Boolean).join(' · ')}${t.tag ? ` <span class="tl-tag" onclick="event.stopPropagation();openTagDetail('${esc(t.tag).replace(/'/g, "\\'")}')">#${esc(t.tag)}</span>` : ''}</p>
+            <p class="tl-sub">${[esc(t.description ? (t.category || '') : ''), t.subcategory ? esc(t.subcategory) : '', esc(srcName), t.time ? _fmtTime(t.time) : ''].filter(Boolean).join(' · ')}${t.tag ? ` <span class="tl-tag" onclick="event.stopPropagation();openTagDetail('${escJs(t.tag)}')">#${esc(t.tag)}</span>` : ''}</p>
           </div>` : `<div class="mm-mid">
             <p class="mm-cat">${esc(t.category || '—')}${t.recurringId ? ' <i data-lucide="repeat" class="mm-recur-ic"></i>' : ''}</p>
             <div class="mm-meta">${chip}${tm}${note}${sub}${tagChip}</div>
@@ -823,7 +825,7 @@ function renderCombinedSpendBudget(activeTab) {
             <span class="cat-lic" style="font-size:20px;color:${catColor(c)}">${catIconHtml(c)}</span>
             <span style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c)}</span>
             <span style="font-size:14px;font-weight:700;white-space:nowrap">${fmt(Math.round(v))}</span>
-            <button onclick="openAddBudgetModalFor('${c.replace(/'/g, "\\'")}')" style="background:rgba(0,201,167,0.12);border:1px solid rgba(0,201,167,0.3);color:#00c9a7;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">+ Budget</button>
+            <button onclick="openAddBudgetModalFor('${escJs(c)}')" style="background:rgba(0,201,167,0.12);border:1px solid rgba(0,201,167,0.3);color:#00c9a7;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">+ Budget</button>
           </div>`).join('')}
       </div>
     </div>` : '';
@@ -920,7 +922,7 @@ function renderCombinedSpendBudget(activeTab) {
                         <div class="category-icon-wrap" style="background:${color}15;color:${color}">
                           ${catIconHtml(b.category)}
                         </div>
-                        <div class="category-name">${b.category}</div>
+                        <div class="category-name">${esc(b.category)}</div>
                         <div class="category-values">
                           ${spentFormatted}<span>${over ? `<b style="color:#ef4444">${Math.round(spent / limit * 100)}% · ${fmt(Math.round(spent - limit))} over</b> · ${limitFormatted}` : `${Math.round(pct)}% · ${limitFormatted}`}</span>
                         </div>
@@ -964,12 +966,12 @@ function renderCombinedSpendBudget(activeTab) {
                   const color = colors[idx % colors.length];
                   const spentFormatted = fmt(Math.round(r.total));
                   return `
-                    <div class="category-row" onclick="openCategoryDetail('${r.cat.replace(/'/g, "\\'")}','spending')">
+                    <div class="category-row" onclick="openCategoryDetail('${escJs(r.cat)}','spending')">
                       <div class="cat-head">
                         <div class="category-icon-wrap" style="background:${color}15;color:${color}">
                           ${catIconHtml(r.cat)}
                         </div>
-                        <div class="category-name">${r.cat}</div>
+                        <div class="category-name">${esc(r.cat)}</div>
                         <div class="category-values">
                           ${spentFormatted}<span>${pct}% · ${r.n} ${r.n === 1 ? 'spend' : 'spends'}</span>
                         </div>
@@ -1009,12 +1011,12 @@ function renderCombinedSpendBudget(activeTab) {
                   const pct = incGrand > 0 ? Math.round(r.total / incGrand * 100) : 0;
                   const color = incColors[idx % incColors.length];
                   return `
-                    <div class="category-row" onclick="openCategoryDetail('${r.cat.replace(/'/g, "\\'")}','spending')">
+                    <div class="category-row" onclick="openCategoryDetail('${escJs(r.cat)}','spending')">
                       <div class="cat-head">
                         <div class="category-icon-wrap" style="background:${color}15;color:${color}">
                           ${catIconHtml(r.cat)}
                         </div>
-                        <div class="category-name">${r.cat}</div>
+                        <div class="category-name">${esc(r.cat)}</div>
                         <div class="category-values">
                           ${fmt(Math.round(r.total))}<span>${pct}% · ${r.n} ${r.n === 1 ? 'time' : 'times'}</span>
                         </div>
@@ -1345,12 +1347,12 @@ function renderSpendingOverview() {
             const color = colors[idx % colors.length];
             const spentFormatted = fmt(Math.round(r.total));
             return `
-              <div class="category-row" onclick="openCategoryDetail('${r.cat.replace(/'/g, "\\'")}','spending')">
+              <div class="category-row" onclick="openCategoryDetail('${escJs(r.cat)}','spending')">
                 <div class="cat-head">
                   <div class="category-icon-wrap" style="background:${color}15;color:${color}">
                     ${catIconHtml(r.cat)}
                   </div>
-                  <div class="category-name">${r.cat}</div>
+                  <div class="category-name">${esc(r.cat)}</div>
                   <div class="category-values">
                     ${spentFormatted}<span>${pct}% · ${r.n} ${r.n === 1 ? 'spend' : 'spends'}</span>
                   </div>
@@ -1425,7 +1427,7 @@ function renderSpendingOverview() {
           ${rows.map((r, i) => {
             const pct = grand > 0 ? Math.round(r.total / grand * 100) : 0;
             const col = catColor(r.cat);
-            return `<div class="spov-row" onclick="openCategoryDetail('${r.cat.replace(/'/g, "\\'")}','spending')">
+            return `<div class="spov-row" onclick="openCategoryDetail('${escJs(r.cat)}','spending')">
               <span class="spov-ic" style="background:${col}">${catIconHtml(r.cat)}</span>
               <div class="spov-mid"><p class="spov-name">${esc(r.cat)}</p><p class="spov-n">${r.n} ${r.n === 1 ? 'spend' : 'spends'} · ${pct}%</p></div>
               <div class="spov-right"><p class="spov-amt">${fmt(r.total)}</p><i data-lucide="chevron-right"></i></div>
@@ -1561,8 +1563,8 @@ function renderCategoryDetail() {
     budgetIndex = (STATE.budgets || []).findIndex(b => b.category?.trim().toLowerCase() === cat.trim().toLowerCase());
     if (catBudget) limit = getBudgetLimit(catBudget, _catDetYearly ? 'year' : 'month');
   }
-  const _editBudgetFn = isTag ? `openTagBudget('${esc(cat).replace(/'/g, "\\'")}')` : `openAddBudgetModal(${budgetIndex})`;
-  const _setBudgetFn  = isTag ? `openTagBudget('${esc(cat).replace(/'/g, "\\'")}')` : `openAddBudgetModalFor('${(cat + '').replace(/'/g, "\\'")}')`;
+  const _editBudgetFn = isTag ? `openTagBudget('${escJs(cat)}')` : `openAddBudgetModal(${budgetIndex})`;
+  const _setBudgetFn  = isTag ? `openTagBudget('${escJs(cat)}')` : `openAddBudgetModalFor('${escJs(cat)}')`;
 
   let budgetHtml = '';
   if (isIncome) {
@@ -1779,7 +1781,7 @@ function recBulkDeleteConfirm() {
 function recBulkCategory() {
   if (!_recSel.size) return;
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const opts = allCats.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  const opts = allCats.map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
   openModal('🏷️ Change Category', `
     <div class="form-group"><label class="form-label">New Category (${_recSel.size} selected)</label>
       <select id="recbulk-cat" class="form-input">${opts}</select></div>
@@ -2098,7 +2100,7 @@ function runGlobalSearch(q) {
   const cats = (typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES)
     .filter(c => c.name.toLowerCase().includes(q)).slice(0, 8);
   if (cats.length) html += `<p class="gs-h">Categories</p>` + cats.map(c =>
-    _gsRow(`closeModal();navigate('transactions');setTimeout(()=>{_finCategory='${c.name.replace(/'/g,"\\'")}';if(typeof renderRecordsMyMoney==='function')renderRecordsMyMoney();},200)`,
+    _gsRow(`closeModal();navigate('transactions');setTimeout(()=>{_finCategory='${escJs(c.name)}';if(typeof renderRecordsMyMoney==='function')renderRecordsMyMoney();},200)`,
       catLucide(c.name), catColor(c.name), c.name, 'View transactions', '', '')).join('');
 
   // Goals
@@ -2213,7 +2215,7 @@ function padSetDefaultAccount(v) {
 function padPickCategory() {
   const cats = getAllCategories().filter(c => c.type === _pad.type || c.type === 'both');
   openModal('Choose Category', `<div class="pad-cats">${cats.map(c =>
-    `<button onclick="_pad.category='${c.name.replace(/'/g, "\\'")}';closeModal();renderTxPad()"><span class="pad-cat-lucide">${catIconHtml(c.name)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+    `<button onclick="_pad.category='${escJs(c.name)}';closeModal();renderTxPad()"><span class="pad-cat-lucide">${catIconHtml(c.name)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
     <button class="pad-cat-manage" onclick="closeModal();padClose();navigate('categories')"><i data-lucide="settings-2"></i> Add / manage categories</button>`);
 }
 function padPickSubcat() {
@@ -2245,7 +2247,7 @@ function padPickTag() {
       <input type="text" id="pad-tag-in" class="form-input" list="tag-list" value="${esc(_pad.tag || '')}" placeholder="e.g. Marriage, Goa Trip, Bike Service, Tip" autofocus/>
       <datalist id="tag-list">${_tagSuggestions()}</datalist></div>
     ${recent.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px">${recent.map(r =>
-      `<button type="button" onclick="_pad.tag='${esc(r).replace(/'/g, "\\'")}';closeModal();renderTxPad()" style="padding:7px 14px;border-radius:18px;border:1px solid var(--glass-border);background:var(--glass);color:var(--text);font-size:13px;font-weight:600;cursor:pointer">#${esc(r)}</button>`).join('')}</div>` : ''}
+      `<button type="button" onclick="_pad.tag='${escJs(r)}';closeModal();renderTxPad()" style="padding:7px 14px;border-radius:18px;border:1px solid var(--glass-border);background:var(--glass);color:var(--text);font-size:13px;font-weight:600;cursor:pointer">#${esc(r)}</button>`).join('')}</div>` : ''}
     <div class="modal-actions">
       <button class="btn-secondary" onclick="_pad.tag='';closeModal();renderTxPad()">Clear</button>
       <button class="btn-primary" onclick="_pad.tag=(document.getElementById('pad-tag-in').value||'').trim();closeModal();renderTxPad()">Done</button>
@@ -2271,13 +2273,13 @@ function openTagDetail(tag) {
 // Set / edit a budget for a tag (lives in STATE.tagBudgets[tag]).
 function openTagBudget(tag) {
   const cur = +((STATE.tagBudgets || {})[tag]) || 0;
-  openModal(`🎯 Budget for #${esc(tag)}`, `
+  openModal(`🎯 Budget for #${tag}`, `
     <div class="form-group" style="margin-bottom:14px"><label class="form-label">Budget amount (₹)</label>
       <input type="number" id="tagbud-amt" class="form-input" value="${cur || ''}" placeholder="e.g. 50000" step="0.01" autofocus/></div>
     <div class="modal-actions" style="display:flex;gap:10px;justify-content:flex-end">
-      ${cur ? `<button class="btn-secondary" onclick="saveTagBudget('${esc(tag).replace(/'/g, "\\'")}',0)" style="color:#ef4444;margin-right:auto">Remove</button>` : ''}
+      ${cur ? `<button class="btn-secondary" onclick="saveTagBudget('${escJs(tag)}',0)" style="color:#ef4444;margin-right:auto">Remove</button>` : ''}
       <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn-primary" onclick="saveTagBudget('${esc(tag).replace(/'/g, "\\'")}')">Save</button>
+      <button class="btn-primary" onclick="saveTagBudget('${escJs(tag)}')">Save</button>
     </div>`);
   setTimeout(() => document.getElementById('tagbud-amt')?.focus(), 100);
 }
@@ -2341,7 +2343,7 @@ function renderTags() {
             const pct = grand > 0 ? Math.round(t.total / grand * 100) : 0;
             const color = COLORS[idx % COLORS.length];
             return `
-              <div class="category-row" onclick="openTagDetail('${esc(t.tag).replace(/'/g, "\\'")}')">
+              <div class="category-row" onclick="openTagDetail('${escJs(t.tag)}')">
                 <div class="cat-head">
                   <div class="category-icon-wrap" style="background:${color}15;color:${color};font-weight:900;font-size:20px">#</div>
                   <div class="category-name">${esc(t.tag)}</div>
@@ -2369,7 +2371,7 @@ function renderTags() {
   // ── Web: simple list ──
   const row = (t, i) => {
     const c = COLORS[i % COLORS.length];
-    return `<div class="glass-card" onclick="openTagDetail('${esc(t.tag).replace(/'/g, "\\'")}')" style="display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer">
+    return `<div class="glass-card" onclick="openTagDetail('${escJs(t.tag)}')" style="display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer">
       <span style="width:44px;height:44px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:${c}1a;color:${c}">#</span>
       <div style="flex:1;min-width:0">
         <p style="margin:0;font-weight:700;font-size:15px;color:var(--text1)">${esc(t.tag)}</p>
@@ -2413,9 +2415,7 @@ function padSave() {
     const tx = (STATE.transactions || []).find(t => t.id === _pad.id);
     const _prevCat = tx ? tx.category : null;
     if (tx) {
-      _reverseTxFromAccount(tx);
-      Object.assign(tx, { type: _pad.type, amount, date: _pad.date, time: _pad.time, category: _pad.category, icon, description: _pad.notes, subcategory: _pad.subcategory, tag: _pad.tag || '', source: _pad.source, receipt: _pad.receipt });
-      _applyTxToAccount(tx);
+      _editTxInAccount(tx, () => Object.assign(tx, { type: _pad.type, amount, date: _pad.date, time: _pad.time, category: _pad.category, icon, description: _pad.notes, subcategory: _pad.subcategory, tag: _pad.tag || '', source: _pad.source, receipt: _pad.receipt }));
       // Category changed → every transaction with the same name follows it
       if (_pad.notes && _prevCat !== _pad.category) {
         const n = applyCategoryToSameName(_pad.notes, _pad.category, tx.id, false);
@@ -2621,7 +2621,7 @@ function openRecordsFilter() {
         ${seg('rf-type', _finType, [['all', 'All'], ['expense', 'Expense'], ['income', 'Income']])}
         <p class="f2-l">Category</p>
         <input type="hidden" id="rf-cat" value="${esc(_finCategory)}"/>
-        <div class="f2-cats">${[['all', 'All', '']].concat(cats.map(c => [c, c, catColor(c)])).map(([v, l, col]) => `<button type="button" class="${v === _finCategory ? 'on' : ''}" onclick="f2Pick(this,'rf-cat','${esc(v).replace(/'/g, "\\'")}')">${col ? `<i style="background:${col}"></i>` : ''}${esc(l)}</button>`).join('')}</div>
+        <div class="f2-cats">${[['all', 'All', '']].concat(cats.map(c => [c, c, catColor(c)])).map(([v, l, col]) => `<button type="button" class="${v === _finCategory ? 'on' : ''}" onclick="f2Pick(this,'rf-cat','${escJs(v)}')">${col ? `<i style="background:${col}"></i>` : ''}${esc(l)}</button>`).join('')}</div>
         <p class="f2-l">Date range <span>optional</span></p>
         <div class="f2-dates"><label>From<input type="date" id="rf-from" value="${_recDateFrom}"/></label><label>To<input type="date" id="rf-to" value="${_recDateTo}"/></label></div>
         <label class="f2-jump"><i data-lucide="calendar-search"></i> Jump to a day<input type="date" value="${anchorYmd}" onchange="closeModal();recPickDay(this.value)"/></label>
@@ -2775,7 +2775,7 @@ function acctSection(type) {
             return `
             <div class="fin-dark-card" data-bid="${b.id}" onclick="if(!event.target.closest('.card-icon-trigger')){bankTrackerTab='banks';bankTrackerAccount=this.dataset.bid;navigate('bank-tracker')}" style="--c1:${b.color||'#1e293b'};--c2:${b.color2||'#0f172a'};flex:0 0 calc(100vw - 80px);width:calc(100vw - 80px);max-width:400px;min-width:240px;height:auto;min-height:170px;padding:1.2rem 1.3rem;box-sizing:border-box;border-radius:22px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem;background:linear-gradient(135deg,${b.color||'#1e293b'},${b.color2||'#0f172a'});cursor:pointer;flex-shrink:0">
               <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
-                <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%">${b.bankName}</span>
+                <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%">${esc(b.bankName)}</span>
                 <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
                   <div class="card-icon-trigger card-log-btn" onclick="event.stopPropagation(); openAccountMenu('bank', ${i})" title="Account options" style="flex-shrink:0;width:2.4rem;height:2.4rem;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.5rem;font-weight:700;line-height:1">⋯</div>
                 </div>
@@ -2796,7 +2796,7 @@ function acctSection(type) {
                   <button onclick="deleteBankAccount(${i})" style="background:rgba(239,68,68,0.25);border:none;color:#fca5a5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">✕</button>
                 </div>
               </div>
-              <p style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${b.bankName}</p>
+              <p style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${esc(b.bankName)}</p>
               <p style="font-size:22px;font-weight:900;color:#fff;letter-spacing:-0.5px">${fmt(b.balance)}</p>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
                 <span style="font-size:11px;color:rgba(255,255,255,0.5)">${b.type||'Savings'}${b.lastFour ? ` · •••• ${b.lastFour}` : ''}</span>
@@ -2834,7 +2834,7 @@ function acctSection(type) {
             <div class="fin-dark-card" data-cid="${c.id}" onclick="if(!event.target.closest('.card-icon-trigger')){bankTrackerTab='cards';bankTrackerCard=this.dataset.cid;navigate('bank-tracker')}" style="--c1:${c.color||'#1e293b'};--c2:${c.color2||'#0f172a'};flex:0 0 calc(100vw - 80px);width:calc(100vw - 80px);max-width:400px;min-width:240px;height:auto;min-height:185px;padding:1.2rem 1.3rem;box-sizing:border-box;border-radius:22px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem;background:linear-gradient(135deg,${c.color||'#1e293b'},${c.color2||'#0f172a'});cursor:pointer;flex-shrink:0">
               <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
                 <div style="display:flex;align-items:center;gap:0.4rem;min-width:0;flex:1">
-                  <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.bankName}</span>
+                  <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.bankName)}</span>
                   <span style="opacity:0.6;font-size:0.7rem;flex-shrink:0">${c.network||'VISA'}</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
@@ -2855,7 +2855,7 @@ function acctSection(type) {
             <div class="fin-dark-card" data-cid="${c.id}" onclick="if(!event.target.closest('button')){bankTrackerTab='cards';bankTrackerCard=this.dataset.cid;navigate('bank-tracker')}" style="--c1:${c.color||'#1e293b'};--c2:${c.color2||'#0f172a'};padding:18px;border-radius:16px;background:linear-gradient(135deg,${c.color||'#1e293b'},${c.color2||'#0f172a'});position:relative;overflow:hidden;cursor:pointer">
               <div style="position:absolute;top:-25px;right:-25px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,0.07);pointer-events:none"></div>
               <div style="display:flex;justify-content:space-between;align-items:flex-start">
-                <div><div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${c.network||'VISA'}</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px">${c.bankName}</div></div>
+                <div><div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${c.network||'VISA'}</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px">${esc(c.bankName)}</div></div>
                 <div style="display:flex;gap:6px">
                   <button onclick="openUpdateCCModal('${c.id}')" style="background:rgba(0,201,167,0.25);border:none;color:#00ffd5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">↑ Pay</button>
                   <button onclick="editCreditCard(${i})" style="background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">Edit</button>
@@ -2899,7 +2899,7 @@ function acctSection(type) {
           return `
           <div class="fin-dark-card" data-caid="${ca.id}" onclick="if(!event.target.closest('.card-icon-trigger')){bankTrackerTab='cash';bankTrackerCash=this.dataset.caid;navigate('bank-tracker')}" style="--c1:${ca.color||'#78350f'};--c2:${ca.color2||'#92400e'};flex:0 0 calc(100vw - 80px);width:calc(100vw - 80px);max-width:400px;min-width:240px;height:auto;min-height:170px;padding:1.2rem 1.3rem;box-sizing:border-box;border-radius:22px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem;background:linear-gradient(135deg,${ca.color||'#78350f'},${ca.color2||'#92400e'});cursor:pointer;flex-shrink:0">
             <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
-              <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%">${ca.name}</span>
+              <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%">${esc(ca.name)}</span>
               <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
                 <div class="card-icon-trigger card-log-btn" onclick="event.stopPropagation(); openAccountMenu('cash', ${i})" title="Wallet options" style="flex-shrink:0;width:2.4rem;height:2.4rem;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.5rem;font-weight:700;line-height:1">⋯</div>
               </div>
@@ -2919,7 +2919,7 @@ function acctSection(type) {
                 <button onclick="deleteCashAccount(${i})" style="background:rgba(239,68,68,0.25);border:none;color:#fca5a5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">✕</button>
               </div>
             </div>
-            <p style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${ca.name}</p>
+            <p style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${esc(ca.name)}</p>
             <p style="font-size:24px;font-weight:900;color:#fff">${fmt(ca.balance||0)}</p>
           </div>`;
         }
@@ -3132,7 +3132,7 @@ function renderFinance() {
                   <button onclick="deleteBankAccount(${i})" style="background:rgba(239,68,68,0.25);border:none;color:#fca5a5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">✕</button>
                 </div>
               </div>
-              <p style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${b.bankName}</p>
+              <p style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${esc(b.bankName)}</p>
               <p style="font-size:22px;font-weight:900;color:#fff;letter-spacing:-0.5px">${fmt(b.balance)}</p>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
                 <span style="font-size:11px;color:rgba(255,255,255,0.5)">${b.type||'Savings'}${b.lastFour ? ` · •••• ${b.lastFour}` : ''}</span>
@@ -3165,7 +3165,7 @@ function renderFinance() {
               <div style="display:flex;justify-content:space-between;align-items:flex-start">
                 <div>
                   <div style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${c.network||'VISA'}</div>
-                  <div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px">${c.bankName}</div>
+                  <div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px">${esc(c.bankName)}</div>
                 </div>
                 <div style="display:flex;gap:6px">
                   <button onclick="openUpdateCCModal('${c.id}')" style="background:rgba(0,201,167,0.25);border:none;color:#00ffd5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">↑ Pay</button>
@@ -3216,7 +3216,7 @@ function renderFinance() {
                   <button onclick="deleteCashAccount(${i})" style="background:rgba(239,68,68,0.25);border:none;color:#fca5a5;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer">✕</button>
                 </div>
               </div>
-              <p style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${ca.name}</p>
+              <p style="font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.55);margin:10px 0 4px">${esc(ca.name)}</p>
               <p style="font-size:24px;font-weight:900;color:#fff">${fmt(ca.balance||0)}</p>
             </div>`).join('')}
           </div>`}
@@ -3277,7 +3277,7 @@ function renderFinance() {
           <!-- Text Search -->
           <div id="fin-search-wrap">
             <span class="search-icon">🔍</span>
-            <input id="fin-search-input" type="text" placeholder="Search transactions…" value="${_finSearch||''}"
+            <input id="fin-search-input" type="text" placeholder="Search transactions…" value="${esc(_finSearch)}"
               oninput="setFinSearch(this.value)" onkeydown="if(event.key==='Escape'){clearFinSearch();this.blur()}" autocomplete="off"/>
           </div>
           <select id="fin-type" onchange="_finType=this.value;renderFinanceTxList()"
@@ -3508,7 +3508,7 @@ function _finCategoryOptions() {
   const cats = new Set();
   (STATE.transactions || []).forEach(t => { if (t.category) cats.add(t.category); });
   return [...cats].sort((a, b) => a.localeCompare(b))
-    .map(c => `<option value="${c}" style="background:#1e293b;color:#f1f5f9">${c}</option>`).join('');
+    .map(c => `<option value="${esc(c)}" style="background:#1e293b;color:#f1f5f9">${esc(c)}</option>`).join('');
 }
 
 function renderFinanceTxList() {
@@ -3578,8 +3578,8 @@ function renderFinanceTxList() {
           style="width:16px;height:16px;accent-color:#00c9a7;cursor:pointer;flex-shrink:0"/>
         <div class="tx-ic" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${catColor(tx.category)}26;border:1px solid ${catColor(tx.category)}55;color:${catColor(tx.category)};font-size:18px">${catIconHtml(tx.category)}</div>
         <div>
-          <p style="font-size:13px;font-weight:600">${tx.description || tx.category}${tx.recurringId ? ' <i data-lucide="repeat" class="mm-recur-ic" title="Recurring"></i>' : ''}</p>
-          <p style="font-size:11px;color:var(--text3)">${tx.category}${tx.subcategory ? ' › <span style="color:#a5b4fc">' + esc(tx.subcategory) + '</span>' : ''} · ${fmtDate(tx.date)}${tx.source ? ' · <span style="color:#f59e0b">' + _sourceLabel(tx.source) + '</span>' : ''}</p>
+          <p style="font-size:13px;font-weight:600">${esc(tx.description || tx.category)}${tx.recurringId ? ' <i data-lucide="repeat" class="mm-recur-ic" title="Recurring"></i>' : ''}</p>
+          <p style="font-size:11px;color:var(--text3)">${esc(tx.category)}${tx.subcategory ? ' › <span style="color:#a5b4fc">' + esc(tx.subcategory) + '</span>' : ''} · ${fmtDate(tx.date)}${tx.source ? ' · <span style="color:#f59e0b">' + esc(_sourceLabel(tx.source)) + '</span>' : ''}</p>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -3686,7 +3686,7 @@ function openBulkCategoryChange() {
   const ids = getSelectedTxIds();
   if (!ids.length) { toast('Select at least one transaction', 'error'); return; }
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const opts = allCats.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  const opts = allCats.map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
   openModal(`🏷️ Change Category (${ids.length} transactions)`,
     `<div class="form-group"><label class="form-label">New Category</label>
      <select id="bulk-cat" class="form-input">${opts}</select></div>
@@ -3823,7 +3823,7 @@ function openAddTxModal(defaultType) {
   _pendingReceipt = null;
   const _defType = defaultType || 'expense';
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const catOptions = allCats.map(c => `<option value="${c.name}" data-icon="${c.icon}">${c.icon} ${c.name}</option>`).join('');
+  const catOptions = allCats.map(c => `<option value="${esc(c.name)}" data-icon="${c.icon}">${c.icon} ${esc(c.name)}</option>`).join('');
   const srcOptions = _buildAccountSourceOptions('');
 
   openModal('Add Transaction', `
@@ -3886,8 +3886,8 @@ function saveTx() {
     openModal('⚠️ Possible Duplicate', `
       <p style="font-size:13px;color:var(--text2);margin-bottom:14px">A similar transaction already exists:</p>
       <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px">
-        <strong>${dupe.description || dupe.category}</strong><br/>
-        <span style="color:var(--text3)">${dupe.category} · ${fmtDate(dupe.date)}</span><br/>
+        <strong>${esc(dupe.description || dupe.category)}</strong><br/>
+        <span style="color:var(--text3)">${esc(dupe.category)} · ${fmtDate(dupe.date)}</span><br/>
         <span style="color:#ef4444;font-weight:700">${dupe.type === 'income' ? '+' : '-'}${fmt(dupe.amount)}</span>
       </div>
       <p style="font-size:12px;color:var(--text3);margin-bottom:16px">Is this a double entry or a new transaction?</p>
@@ -3943,7 +3943,7 @@ function deleteTx(id) {
   const tx = (STATE.transactions || []).find(t => t.id === id);
   if (!tx) return;
   const snap = { ...tx };
-  _reverseTxFromAccount(tx);
+  const _had = _reverseTxFromAccount(tx);
   STATE.transactions = (STATE.transactions || []).filter(t => t.id !== id);
   saveState();
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
@@ -3951,7 +3951,7 @@ function deleteTx(id) {
   // (1) undo snackbar
   showUndoSnack('Transaction deleted', () => {
     STATE.transactions.unshift(snap);
-    if (typeof _applyTxToAccount === 'function') _applyTxToAccount(snap);
+    if (_had) _applyTxToAccount(snap);
     saveState();
     if (window.__IS_APP && currentPage === 'transactions') renderRecordsMyMoney(); else renderFinanceTxList();
     toast('Restored', 'success');
@@ -3965,7 +3965,7 @@ function openEditTxModal(id) {
   if (window.__IS_APP) { openTxPad(null, id); return; }
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
   const catOptions = allCats.map(c =>
-    `<option value="${c.name}" ${c.name === tx.category ? 'selected' : ''}>${c.icon} ${c.name}</option>`
+    `<option value="${esc(c.name)}" ${c.name === tx.category ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`
   ).join('');
 
   _pendingReceipt = tx.receipt || null;
@@ -4007,7 +4007,7 @@ function openEditTxModal(id) {
     </div>
     <div class="form-group">
       <label class="form-label">Description</label>
-      <input type="text" id="etx-desc" class="form-input" value="${tx.description || ''}" placeholder="What was this for?"/>
+      <input type="text" id="etx-desc" class="form-input" value="${esc(tx.description)}" placeholder="What was this for?"/>
     </div>
     <div class="form-group">
       <label class="form-label">📎 Receipt <span style="opacity:.6;font-weight:400">(optional)</span></label>
@@ -4044,21 +4044,20 @@ function saveEditTx(id) {
   if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
 
   const _prevEditCat = tx.category;
-  _reverseTxFromAccount(tx); // undo old balance effect before changing fields
 
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  tx.type        = type;
-  tx.amount      = amount;
-  tx.date        = date;
-  tx.category    = cat;
-  tx.icon        = allCats.find(c => c.name === cat)?.icon || tx.icon || '💳';
-  tx.description = desc;
-  tx.source      = source;
-  tx.subcategory = subcategory;
-  tx.time        = time;
-  tx.receipt     = _pendingReceipt || '';
-
-  _applyTxToAccount(tx); // apply new balance effect
+  _editTxInAccount(tx, () => {
+    tx.type        = type;
+    tx.amount      = amount;
+    tx.date        = date;
+    tx.category    = cat;
+    tx.icon        = allCats.find(c => c.name === cat)?.icon || tx.icon || '💳';
+    tx.description = desc;
+    tx.source      = source;
+    tx.subcategory = subcategory;
+    tx.time        = time;
+    tx.receipt     = _pendingReceipt || '';
+  });
 
   let extraMsg = '';
   if (desc && (applyAll || _prevEditCat !== cat)) {
@@ -4074,73 +4073,77 @@ function saveEditTx(id) {
 }
 
 // ===== REAL-TIME ACCOUNT BALANCE SYNC =====
-// When a transaction with a `source` is saved, the linked account balance is
-// updated immediately and a history entry is logged so it can be reversed on edit/delete.
-
-function _applyTxToAccount(tx) {
-  if (!tx.source || !tx.id) return;
-  const [type, id] = tx.source.split(':');
-  const note = `${tx.type === 'income' ? '💚 Income' : '❤️ Expense'}: ${tx.description || tx.category} (₹${tx.amount})`;
-  const date = tx.date || today();
-
-  if (type === 'bank') {
-    const acc = (STATE.bankAccounts || []).find(a => a.id === id);
-    if (!acc) return;
-    const delta = tx.type === 'income' ? tx.amount : -tx.amount;
-    const prev = acc.balance || 0;
-    acc.balance = Math.max(0, prev + delta);
-    STATE.bankBalanceHistory = STATE.bankBalanceHistory || [];
-    STATE.bankBalanceHistory.push({ id: genId(), accountId: id, balance: acc.balance, prevBalance: prev, date, note, txId: tx.id, createdAt: new Date().toISOString() });
-
-  } else if (type === 'card') {
-    const card = (STATE.creditCards || []).find(c => c.id === id);
-    if (!card) return;
-    // expense = more debt (outstanding ↑), income/refund = less debt (outstanding ↓)
-    const delta = tx.type === 'expense' ? tx.amount : -tx.amount;
-    const prev = card.outstanding || 0;
-    card.outstanding = Math.max(0, prev + delta);
-    STATE.creditCardHistory = STATE.creditCardHistory || [];
-    STATE.creditCardHistory.push({ id: genId(), cardId: id, outstanding: card.outstanding, prevOutstanding: prev, date, note, txId: tx.id, createdAt: new Date().toISOString() });
-
-  } else if (type === 'cash') {
-    const acc = (STATE.cashAccounts || []).find(a => a.id === id);
-    if (!acc) return;
-    const delta = tx.type === 'income' ? tx.amount : -tx.amount;
-    const prev = acc.balance || 0;
-    acc.balance = Math.max(0, prev + delta);
-    STATE.cashBalanceHistory = STATE.cashBalanceHistory || [];
-    STATE.cashBalanceHistory.push({ id: genId(), accountId: id, balance: acc.balance, prevBalance: prev, date, note, txId: tx.id, createdAt: new Date().toISOString() });
+// Build 752: what an account holds = the last balance the user TYPED + every linked
+// entry and transfer after it, in date order. The history is worked out again after each
+// change, so deleting, editing or back-dating an older entry moves the balance too
+// (before, only the newest entry did), and entries added on two devices both count.
+const _ACCT = {
+  bank: { hist: 'bankBalanceHistory', list: 'bankAccounts', idF: 'accountId', val: 'balance', prev: 'prevBalance' },
+  cash: { hist: 'cashBalanceHistory', list: 'cashAccounts', idF: 'accountId', val: 'balance', prev: 'prevBalance' },
+  card: { hist: 'creditCardHistory', list: 'creditCards', idF: 'cardId', val: 'outstanding', prev: 'prevOutstanding' },
+};
+const _acctTyped = h => !h.txId && !/^Transfer (out →|in ←)/.test(h.note || '');
+const _acctSame = (a, b) => Math.abs((+a || 0) - (+b || 0)) < 0.005;
+// Works out one account again. `change` (optional) adds or removes history lines first.
+// Returns true when the balance moved.
+function _acctRecalc(kind, acc, change) {
+  const K = _ACCT[kind], was = acc[K.val];
+  const by = h => h.by != null ? h.by : (+h[K.val] || 0) - (+h[K.prev] || 0);      // what the line adds
+  const read = () => (STATE[K.hist] || []).filter(h => h[K.idF] === acc.id)
+    .sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.createdAt || '') < (b.createdAt || '') ? -1 : (a.createdAt || '') > (b.createdAt || '') ? 1 : 0);
+  const put = (h, prev, val) => {
+    prev = Math.round(prev * 100) / 100; val = Math.max(0, Math.round(val * 100) / 100);
+    if (h[K.val] != null && _acctSame(h[K.prev], prev) && _acctSame(h[K.val], val)) return;
+    h.by = by(h); h[K.prev] = prev; h[K.val] = val;
+  };
+  // Start value for an account whose balance was never typed: what it had before its first line
+  let L = read(), v = +acc[K.val] || 0; const n = L.length;
+  if (n) v = L.every((h, i) => !i || _acctSame(h[K.prev], L[i - 1][K.val])) ? +L[0][K.prev] || 0 : (+L[n - 1][K.val] || 0) - L.reduce((t, h) => t + by(h), 0);
+  if (change) { change(); L = read(); }
+  const first = L.findIndex(_acctTyped);
+  // Lines before the first typed balance are already in it: work backwards from it
+  if (first > 0) {
+    let x = +(L[first][K.prev] != null ? L[first][K.prev] : L[first][K.val]) || 0;
+    for (let i = first - 1; i >= 0; i--) { put(L[i], Math.max(0, x - by(L[i])), x); x = L[i][K.prev]; }
   }
+  L.slice(Math.max(first, 0)).forEach((h, i) => {
+    if (!_acctTyped(h)) put(h, v, v + by(h));
+    else if (i && h[K.prev] != null && !_acctSame(h[K.prev], v)) h[K.prev] = v;
+    v = +h[K.val] || 0;
+  });
+  if (!_acctSame(was, v)) acc[K.val] = v;
+  return !_acctSame(was, v);
 }
-
+const _acctOf = source => { const [kind, id] = (source || '').split(':'), K = _ACCT[kind]; return { kind, acc: K && (STATE[K.list] || []).find(a => a.id === id) }; };
+const _acctNote = tx => `${tx.type === 'income' ? '💚 Income' : '❤️ Expense'}: ${tx.description || tx.category} (₹${tx.amount})`;
+function _acctAdd(kind, acc, by, line) {
+  const K = _ACCT[kind];
+  // One line per entry and account, with the same id on every device
+  _acctRecalc(kind, acc, () => { (STATE[K.hist] = STATE[K.hist] || []).push({ id: line.txId + '@' + acc.id, [K.idF]: acc.id, by, ...line }); });
+}
+function _applyTxToAccount(tx) {
+  const { kind, acc } = _acctOf(tx.source); if (!acc || !tx.id) return;
+  // bank / cash: income adds. Card: a spend adds to what you owe, a refund lowers it.
+  const up = kind === 'card' ? tx.type === 'expense' : tx.type === 'income';
+  _acctAdd(kind, acc, up ? +tx.amount : -tx.amount, { date: tx.date || today(), note: _acctNote(tx), txId: tx.id, createdAt: tx.createdAt || new Date().toISOString(), ...(tx._auto ? { _auto: tx._auto } : {}) });
+}
+// Takes an entry (or transfer) back out of its accounts. Returns true when it was in one.
 function _reverseTxFromAccount(tx) {
-  if (!tx.source || !tx.id) return;
-  const [type, id] = tx.source.split(':');
-
-  if (type === 'bank') {
-    const hist = STATE.bankBalanceHistory || [];
-    const entry = hist.find(h => h.txId === tx.id);
-    if (!entry) return;
-    const acc = (STATE.bankAccounts || []).find(a => a.id === id);
-    if (acc) acc.balance = entry.prevBalance;
-    STATE.bankBalanceHistory = hist.filter(h => h !== entry);
-
-  } else if (type === 'card') {
-    const hist = STATE.creditCardHistory || [];
-    const entry = hist.find(h => h.txId === tx.id);
-    if (!entry) return;
-    const card = (STATE.creditCards || []).find(c => c.id === id);
-    if (card) card.outstanding = entry.prevOutstanding;
-    STATE.creditCardHistory = hist.filter(h => h !== entry);
-
-  } else if (type === 'cash') {
-    const hist = STATE.cashBalanceHistory || [];
-    const entry = hist.find(h => h.txId === tx.id);
-    if (!entry) return;
-    const acc = (STATE.cashAccounts || []).find(a => a.id === id);
-    if (acc) acc.balance = entry.prevBalance;
-    STATE.cashBalanceHistory = hist.filter(h => h !== entry);
-  }
+  let had = false;
+  if (tx.id) Object.entries(_ACCT).forEach(([kind, K]) => {
+    const ids = new Set((STATE[K.hist] || []).filter(h => h.txId === tx.id).map(h => h[K.idF])); if (!ids.size) return;
+    had = true;
+    const drop = id => { STATE[K.hist] = STATE[K.hist].filter(h => h.txId !== tx.id || h[K.idF] !== id); };
+    ids.forEach(id => { const acc = (STATE[K.list] || []).find(a => a.id === id); if (acc) _acctRecalc(kind, acc, () => drop(id)); else drop(id); });
+  });
+  return had;
+}
+// Runs an edit on an entry, then moves its account if the type, amount, date or account changed.
+function _editTxInAccount(tx, edit) {
+  const money = t => [t.type, +t.amount, t.date, t.source || ''].join('|'), old = { ...tx };
+  edit();
+  if (money(old) === money(tx)) Object.values(_ACCT).forEach(K => (STATE[K.hist] || []).forEach(h => { if (h.txId === tx.id) h.note = _acctNote(tx); }));
+  else if (_reverseTxFromAccount(old) || (old.source || '') !== (tx.source || '')) _applyTxToAccount(tx);   // an imported entry that never touched the balance still doesn't
 }
 
 // ===== DOUBLE-ENTRY / DUPLICATE DETECTION =====
@@ -4166,15 +4169,15 @@ function _buildAccountSourceOptions(selected) {
   const opts = [`<option value="">-- No Account --</option>`];
   (STATE.cashAccounts || []).forEach(ca => {
     const val = `cash:${ca.id}`;
-    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>💵 ${ca.name} (Cash)</option>`);
+    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>💵 ${esc(ca.name)} (Cash)</option>`);
   });
   (STATE.bankAccounts || []).forEach(b => {
     const val = `bank:${b.id}`;
-    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>🏦 ${b.bankName}${b.lastFour ? ' ····' + b.lastFour : ''}</option>`);
+    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>🏦 ${esc(b.bankName)}${b.lastFour ? ' ····' + b.lastFour : ''}</option>`);
   });
   (STATE.creditCards || []).forEach(c => {
     const val = `card:${c.id}`;
-    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>💳 ${c.bankName}${c.lastFour ? ' ····' + c.lastFour : ''}</option>`);
+    opts.push(`<option value="${val}" ${selected === val ? 'selected' : ''}>💳 ${esc(c.bankName)}${c.lastFour ? ' ····' + c.lastFour : ''}</option>`);
   });
   return opts.join('');
 }
@@ -4224,7 +4227,7 @@ function editCashAccount(i) {
   if (!ca) return;
   openModal('✏️ Edit Cash Wallet', `
     <div class="form-group"><label class="form-label">Wallet Name</label>
-      <input type="text" id="cash-name" class="form-input" value="${ca.name}"/>
+      <input type="text" id="cash-name" class="form-input" value="${esc(ca.name)}"/>
     </div>
     ${acctColorPickerHtml(ca.color || '', ca.color2 || '')}
     <div class="modal-actions">
@@ -4250,7 +4253,7 @@ function saveCashAccount(editIndex) {
     const balDate = document.getElementById('cash-bal-date')?.value || today();
     const id = genId();
     STATE.cashAccounts.push({ id, name, balance, color: pickedC || '#78350f', color2: pickedC2 || '#92400e' });
-    STATE.cashBalanceHistory.push({ accountId: id, balance, date: balDate, note: 'Wallet created' });
+    STATE.cashBalanceHistory.push({ id: genId(), accountId: id, balance, date: balDate, note: 'Wallet created', createdAt: new Date().toISOString() });
     toast('Cash wallet added! 💵', 'success');
   }
   saveState();
@@ -4424,7 +4427,7 @@ function editBankAccount(i) {
     </div>
     <div class="form-group" id="bank-custom-row" style="display:${!BANK_PRESETS.find(p=>p.label===b.bankName)?'flex':'none'}">
       <label class="form-label">Custom Bank Name</label>
-      <input type="text" id="bank-custom-name" class="form-input" value="${b.bankName||''}"/>
+      <input type="text" id="bank-custom-name" class="form-input" value="${esc(b.bankName)}"/>
     </div>
     <div class="input-row">
       <div class="form-group"><label class="form-label">Account Type</label>
@@ -4484,10 +4487,12 @@ function saveBankAccount(editIndex) {
   // Auto-log balance history snapshot with the user-supplied date
   STATE.bankBalanceHistory = STATE.bankBalanceHistory || [];
   STATE.bankBalanceHistory.push({
+    id: genId(),
     accountId: account.id,
     balance,
     date: balDate,
-    note: editIndex !== null && editIndex >= 0 ? 'Balance updated' : 'Account added'
+    note: editIndex !== null && editIndex >= 0 ? 'Balance updated' : 'Account added',
+    createdAt: new Date().toISOString()
   });
   saveState();
   closeModal();
@@ -4619,7 +4624,7 @@ function parseAllSmsBlocks() {
 
 function _makeSrCatOptions(selectedCat) {
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  return allCats.map(c => `<option value="${c.name}" ${c.name === selectedCat ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('');
+  return allCats.map(c => `<option value="${esc(c.name)}" ${c.name === selectedCat ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('');
 }
 
 function renderSmsResults() {
@@ -4645,7 +4650,7 @@ function renderSmsResults() {
         <select class="form-input" id="sr-cat-${i}" style="font-size:12px;padding:4px 8px">
           ${_makeSrCatOptions(r.category)}
         </select>
-        <input type="text" class="form-input" id="sr-desc-${i}" value="${r.description}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
+        <input type="text" class="form-input" id="sr-desc-${i}" value="${esc(r.description)}" placeholder="Description" style="font-size:12px;padding:4px 8px"/>
       </div>
 
       ${r.balance !== null ? `<div style="font-size:11px;color:var(--text3);margin-top:6px">💰 Bal after: ${fmt(r.balance)}</div>` : ''}
@@ -5134,9 +5139,9 @@ function renderInvestments() {
               display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${assetIcon(inv.type)}</div>
           <div>
             <p style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-              ${inv.name}${liveTag}
+              ${esc(inv.name)}${liveTag}
             </p>
-            <p style="font-size:11px;color:var(--text3)">${inv.type}${liveSub ? ' · '+liveSub : (inv.notes?' · '+inv.notes:'')}${!liveSub&&inv.notes?' · '+inv.notes:''}${inv.date?' · 📅 '+fmtDate(inv.date):''}</p>
+            <p style="font-size:11px;color:var(--text3)">${inv.type}${liveSub ? ' · '+liveSub : (inv.notes?' · '+esc(inv.notes):'')}${!liveSub&&inv.notes?' · '+esc(inv.notes):''}${inv.date?' · 📅 '+fmtDate(inv.date):''}</p>
           </div>
         </div>
       </td>
@@ -5167,8 +5172,8 @@ function renderInvestments() {
         <div style="display:flex;align-items:center;gap:12px">
           <div style="width:38px;height:38px;border-radius:10px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${loanIcon(loan.type)}</div>
           <div>
-            <p style="font-weight:700;font-size:13px">${loan.name}</p>
-            <p style="font-size:11px;color:var(--text3)">${loan.type}${loan.lender?' · '+loan.lender:''}${loan.interestRate?' · '+loan.interestRate+'%':''}${loan.startDate?' · 📅 '+fmtDate(loan.startDate):''}</p>
+            <p style="font-weight:700;font-size:13px">${esc(loan.name)}</p>
+            <p style="font-size:11px;color:var(--text3)">${loan.type}${loan.lender?' · '+esc(loan.lender):''}${loan.interestRate?' · '+loan.interestRate+'%':''}${loan.startDate?' · 📅 '+fmtDate(loan.startDate):''}</p>
           </div>
         </div>
       </td>
@@ -5800,7 +5805,7 @@ function openEditInvModal(id) {
   const hasTicker = inv.type === 'Stocks' || inv.type === 'Crypto' || inv.type === 'Gold';
   openModal('✏️ Edit Asset', `
     <div class="form-group"><label class="form-label">Name</label>
-      <input type="text" id="einv-name" class="form-input" value="${inv.name}"/></div>
+      <input type="text" id="einv-name" class="form-input" value="${esc(inv.name)}"/></div>
     <div class="form-group"><label class="form-label">Asset Type</label>
       <select id="einv-type" class="form-input" onchange="toggleTickerFields('einv')">${_invTypeOptions(inv.type)}</select></div>
 
@@ -5815,7 +5820,7 @@ function openEditInvModal(id) {
         <input type="number" id="einv-current" class="form-input" value="${inv.currentValue ?? inv.amount}"/></div>
     </div>
     <div class="form-group"><label class="form-label">Notes</label>
-      <input type="text" id="einv-notes" class="form-input" value="${inv.notes||''}"/></div>
+      <input type="text" id="einv-notes" class="form-input" value="${esc(inv.notes)}"/></div>
     <div class="form-group"><label class="form-label" id="einv-date-label">Date (optional)</label>
       <input type="date" id="einv-date" class="form-input" value="${inv.date||''}" oninput="_lendRecalc('einv')"/></div>
     <div class="modal-actions">
@@ -5998,12 +6003,12 @@ function _loanFormHTML(l) {
   const v = (id, def='') => l ? (l[id] ?? def) : def;
   return `
     <div class="form-group"><label class="form-label">Loan Name</label>
-      <input type="text" id="ln-name" class="form-input" value="${v('name')}" placeholder="e.g. SBI Home Loan, HDFC Car Loan"/></div>
+      <input type="text" id="ln-name" class="form-input" value="${esc(v('name'))}" placeholder="e.g. SBI Home Loan, HDFC Car Loan"/></div>
     <div class="input-row">
       <div class="form-group"><label class="form-label">Loan Type</label>
         <select id="ln-type" class="form-input">${_loanTypeOptions(v('type'))}</select></div>
       <div class="form-group"><label class="form-label">Lender</label>
-        <input type="text" id="ln-lender" class="form-input" value="${v('lender')}" placeholder="e.g. SBI, HDFC, Bajaj…"/></div>
+        <input type="text" id="ln-lender" class="form-input" value="${esc(v('lender'))}" placeholder="e.g. SBI, HDFC, Bajaj…"/></div>
     </div>
     <div class="input-row">
       <div class="form-group"><label class="form-label">Principal Amount (₹)</label>
@@ -6042,7 +6047,7 @@ function _loanFormHTML(l) {
         <input type="date" id="ln-date" class="form-input" value="${v('startDate', '')}" oninput="_loanRecalc()"/></div>
     </div>
     <div class="form-group"><label class="form-label">Notes (optional)</label>
-      <input type="text" id="ln-notes" class="form-input" value="${v('notes')}" placeholder="e.g. property address, co-applicant…"/></div>`;
+      <input type="text" id="ln-notes" class="form-input" value="${esc(v('notes'))}" placeholder="e.g. property address, co-applicant…"/></div>`;
 }
 
 function _loanFormValues() {
@@ -7014,7 +7019,7 @@ function renderBudget() {
               <span class="cat-lic" style="font-size:20px;color:${catColor(c)}">${catIconHtml(c)}</span>
               <span style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c)}</span>
               <span style="font-size:14px;font-weight:700;white-space:nowrap">${fmt(Math.round(v))}</span>
-              <button onclick="openAddBudgetModalFor('${c.replace(/'/g, "\\'")}')" style="background:rgba(0,201,167,0.12);border:1px solid rgba(0,201,167,0.3);color:#00c9a7;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">+ Budget</button>
+              <button onclick="openAddBudgetModalFor('${escJs(c)}')" style="background:rgba(0,201,167,0.12);border:1px solid rgba(0,201,167,0.3);color:#00c9a7;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">+ Budget</button>
             </div>`).join('')}
         </div>
       </div>` : '';
@@ -7108,7 +7113,7 @@ function renderBudget() {
                   <div class="category-icon-wrap" style="background:${color}15;color:${color}">
                     ${catIconHtml(b.category)}
                   </div>
-                  <div class="category-name">${b.category}</div>
+                  <div class="category-name">${esc(b.category)}</div>
                   <div class="category-values">
                     ${spentFormatted}<span>${Math.round(pct)}% · ${limitFormatted}</span>
                   </div>
@@ -7220,7 +7225,7 @@ function renderBudget() {
                   return `<div class="budget-legend-row" style="display:flex;align-items:center;gap:8px">
                     <span style="width:10px;height:10px;border-radius:2px;background:${color};flex-shrink:0"></span>
                     <span class="cat-lic" style="color:${color};font-size:13px">${catIconHtml(b.category)}</span>
-                    <span style="font-size:12px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.category}</span>
+                    <span style="font-size:12px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.category)}</span>
                     <span style="font-size:11px;color:${over?'#ef4444':'var(--text3)'};font-weight:${over?700:400}">${fmt(spent)}<span style="color:var(--text3);font-weight:400"> / ${fmt(limit)}</span></span>
                     <span style="font-size:10px;width:36px;text-align:right;color:${over?'#ef4444':pct>80?'#f59e0b':'#10b981'};font-weight:700">${pct.toFixed(0)}%</span>
                   </div>`;
@@ -7244,7 +7249,7 @@ function renderBudget() {
                   <div style="display:flex;align-items:center;gap:10px">
                     <span class="cat-lic" style="color:${BUDGET_COLORS[bi % BUDGET_COLORS.length]};font-size:22px">${catIconHtml(b.category)}</span>
                     <div>
-                      <div style="font-weight:600;font-size:14px">${b.category}</div>
+                      <div style="font-weight:600;font-size:14px">${esc(b.category)}</div>
                       <div style="font-size:11px;color:var(--text3)">Set: ${fmt(bAmount)}/${bPeriod}</div>
                     </div>
                   </div>
@@ -7361,7 +7366,7 @@ function openAddBudgetModal(editIndex) {
     allCats.unshift({ name: b.category, icon: (typeof catIcon === 'function' ? '' : '') || '🏷️' });
   }
   const catOptions = allCats
-    .map(c => `<option value="${c.name}"${b?.category===c.name?' selected':''}>${c.icon||'🏷️'} ${c.name}</option>`)
+    .map(c => `<option value="${esc(c.name)}"${b?.category===c.name?' selected':''}>${c.icon||'🏷️'} ${esc(c.name)}</option>`)
     .join('');
 
   openModal(isEdit ? `Edit Budget — ${b.category}` : 'Set Budget', `
@@ -8050,7 +8055,7 @@ function openBulkEntry() {
 function addBulkRow() {
   const i = _bulkRows++;
   const allCats = typeof getAllCategories === 'function' ? getAllCategories() : CATEGORIES;
-  const catOpts = allCats.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  const catOpts = allCats.map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
   const date = document.getElementById('bulk-date')?.value || today();
   const wrap = document.getElementById('bulk-rows-wrap');
   if (!wrap) return;

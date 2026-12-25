@@ -49,7 +49,7 @@ function showMorningDigest() {
   if (st.renewals > 0) lines.push(`<b>${st.renewals}</b> warranty/renewal${st.renewals === 1 ? '' : 's'} coming up in 7 days.`);
   if (lines.length === 1 && !st.ydaySpent) lines[0] = 'No spending logged yesterday — fresh start today! ☀️';
 
-  openModal(`☀️ ${greet}, ${esc(name)}!`, `
+  openModal(`☀️ ${greet}, ${name}!`, `
     <div style="display:flex;flex-direction:column;gap:12px">
       ${lines.map(l => `<p style="margin:0;font-size:15px;color:var(--text2);line-height:1.55">• ${l}</p>`).join('')}
     </div>

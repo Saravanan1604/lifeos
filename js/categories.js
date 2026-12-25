@@ -75,7 +75,7 @@ function renderCategories() {
                   <div style="display:flex;align-items:center;gap:12px">
                     <span class="cat-lic" style="font-size:24px;color:${col}">${c.icon}</span>
                     <div>
-                      <p style="font-size:14px;font-weight:700;color:var(--text)">${c.name}</p>
+                      <p style="font-size:14px;font-weight:700;color:var(--text)">${esc(c.name)}</p>
                       <span class="tag ${c.type==='income'?'tag-green':c.type==='expense'?'tag-red':'tag-blue'}" style="font-size:10px;padding:2px 7px;border-radius:6px;margin-top:4px">${c.type}</span>
                     </div>
                   </div>
@@ -94,7 +94,7 @@ function renderCategories() {
             return `
             <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,255,255,0.03);border:1px solid ${col};border-radius:12px">
               <span class="cat-lic" style="color:${col};font-size:16px">${typeof catIconHtml==='function'?catIconHtml(c.name):c.icon}</span>
-              <span style="font-size:14px;font-weight:600;color:var(--text)">${c.name}</span>
+              <span style="font-size:14px;font-weight:600;color:var(--text)">${esc(c.name)}</span>
             </div>`;
           }).join('')}
         </div>
@@ -109,7 +109,7 @@ function renderCategories() {
             return `
             <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;background:rgba(255,255,255,0.03);border:1px solid ${col};border-radius:12px">
               <span class="cat-lic" style="color:${col};font-size:16px">${typeof catIconHtml==='function'?catIconHtml(c.name):c.icon}</span>
-              <span style="font-size:14px;font-weight:600;color:var(--text)">${c.name}</span>
+              <span style="font-size:14px;font-weight:600;color:var(--text)">${esc(c.name)}</span>
             </div>`;
           }).join('')}
         </div>
@@ -242,6 +242,16 @@ function saveRecurringEdit(id) {
   if (typeof navigate === 'function') navigate('recurring', true);
 }
 
+// A repeating rule adds its due entry and moves to `next`. The entry's id and both stamps are the
+// same on every device and older than any real edit: two devices adding the same bill end up with
+// one entry, and an edit, pause or delete made by hand on either device wins.
+function _autoStep(r, next) {
+  const due = r.nextDate;
+  r._auto = Math.max(r._auto || 0, r._u || 0) + 1;
+  r.nextDate = next;
+  return { id: 'rec_' + r.id + '_' + due, _auto: new Date(due + 'T00:00:00').getTime(), date: due };
+}
+
 // Process STATE.recurring: post any entries whose nextDate has arrived, advancing nextDate.
 function processRecurring() {
   const rec = STATE.recurring || [];
@@ -255,15 +265,15 @@ function processRecurring() {
       guard++;
       const next = _advanceDate(r.nextDate, r.frequency, r.day);
       if (!(next > r.nextDate)) break;   // unknown repeat: never post the same day twice
-      const tx = { id: genId(), type: r.type, amount: r.amount, date: r.nextDate, category: r.category, icon: r.icon || (typeof catIcon === 'function' ? catIcon(r.category) : '💳'), description: r.description || r.category, subcategory: r.subcategory || '', source: r.source || '', createdAt: new Date().toISOString() };
+      const tx = { ..._autoStep(r, next), type: r.type, amount: r.amount, category: r.category, icon: r.icon || (typeof catIcon === 'function' ? catIcon(r.category) : '💳'), description: r.description || r.category, subcategory: r.subcategory || '', source: r.source || '', createdAt: new Date().toISOString() };
       STATE.transactions = STATE.transactions || [];
       STATE.transactions.unshift(tx);
       if (typeof _applyTxToAccount === 'function') _applyTxToAccount(tx);
-      r.nextDate = next;
       posted++;
     }
   });
   if (posted) { if (typeof saveState === 'function') saveState(); if (typeof toast === 'function') toast(`Posted ${posted} recurring transaction${posted > 1 ? 's' : ''}`, 'success'); }
+  return posted;
 }
 
 // Popular emojis for quick selection
@@ -321,7 +331,7 @@ function openEditCategoryModal(id) {
   openModal('Edit Category', `
     <div class="form-group">
       <label class="form-label">Category Name</label>
-      <input type="text" id="cat-name" class="form-input" value="${cat.name}" maxlength="30"/>
+      <input type="text" id="cat-name" class="form-input" value="${esc(cat.name)}" maxlength="30"/>
     </div>
     <div class="form-group">
       <label class="form-label">Emoji Icon</label>
@@ -380,7 +390,7 @@ function updateCategory(id) {
 
 // ===== MERGE CATEGORIES =====
 function openMergeCategoriesModal() {
-  const opts = getAllCategories().map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+  const opts = getAllCategories().map(c => `<option value="${esc(c.name)}">${c.icon} ${esc(c.name)}</option>`).join('');
   openModal('🔀 Merge Categories', `
     <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Move every transaction from one category into another. The source category's transactions are re-tagged; if it's a custom category it's removed.</p>
     <div class="form-group"><label class="form-label">Merge FROM (source)</label>

@@ -182,8 +182,8 @@ function showMilestoneCelebration(title, sub) {
   el.innerHTML = `
     <div style="text-align:center">
       <div style="font-size:48px;margin-bottom:8px;animation:bounceIn .5s">🏆</div>
-      <p style="font-size:22px;font-weight:900;color:#fff;margin-bottom:4px">${title}</p>
-      <p style="font-size:14px;color:rgba(255,255,255,0.75)">${sub}</p>
+      <p style="font-size:22px;font-weight:900;color:#fff;margin-bottom:4px">${esc(title)}</p>
+      <p style="font-size:14px;color:rgba(255,255,255,0.75)">${esc(sub)}</p>
     </div>`;
   el.style.display = 'flex';
   setTimeout(() => { el.style.opacity='0'; setTimeout(()=>{el.style.display='none';el.style.opacity='1';},500); }, 3500);
@@ -400,8 +400,8 @@ function openTemplateManager() {
           <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass);border:1px solid var(--glass-border)">
             <span style="font-size:20px">${t.icon||'💳'}</span>
             <div style="flex:1;min-width:0">
-              <p style="font-size:13px;font-weight:700;color:var(--text)">${t.name}</p>
-              <p style="font-size:11px;color:var(--text3)">${t.category} · ${fmt(t.amount)} · ${t.type}</p>
+              <p style="font-size:13px;font-weight:700;color:var(--text)">${esc(t.name)}</p>
+              <p style="font-size:11px;color:var(--text3)">${esc(t.category)} · ${fmt(t.amount)} · ${t.type}</p>
             </div>
             <button onclick="useTemplate(${i})" style="padding:5px 12px;border-radius:8px;background:rgba(0,201,167,0.15);border:1px solid rgba(0,201,167,0.3);color:#00c9a7;font-size:11px;font-weight:700;cursor:pointer">Use</button>
             <button onclick="deleteTemplate(${i})" style="padding:5px 9px;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#ef4444;font-size:12px;cursor:pointer">✕</button>
@@ -413,7 +413,7 @@ function openTemplateManager() {
       <div class="form-group"><label class="form-label">Type</label><select id="tpl-type" class="form-input"><option value="expense">💸 Expense</option><option value="income">💰 Income</option></select></div>
       <div class="form-group"><label class="form-label">Amount (₹)</label><input id="tpl-amount" type="number" class="form-input" placeholder="0"/></div>
       <div class="form-group"><label class="form-label">Category</label>
-        <select id="tpl-cat" class="form-input">${(typeof getAllCategories==='function'?getAllCategories():[]).map(c=>`<option>${c.name}</option>`).join('')}</select>
+        <select id="tpl-cat" class="form-input">${(typeof getAllCategories==='function'?getAllCategories():[]).map(c=>`<option>${esc(c.name)}</option>`).join('')}</select>
       </div>
       <div class="form-group" style="grid-column:1/-1"><label class="form-label">Description</label><input id="tpl-desc" class="form-input" placeholder="Optional note"/></div>
     </div>
@@ -476,7 +476,7 @@ function openRecurringManager() {
           <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--glass);border:1px solid var(--glass-border)">
             <div style="width:36px;height:36px;border-radius:10px;background:${r.type==='income'?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'};display:flex;align-items:center;justify-content:center;font-size:17px">${r.icon||'🔄'}</div>
             <div style="flex:1;min-width:0">
-              <p style="font-size:13px;font-weight:700;color:var(--text)">${r.description||r.category}</p>
+              <p style="font-size:13px;font-weight:700;color:var(--text)">${esc(r.description||r.category)}</p>
               <p style="font-size:11px;color:var(--text3)">${freqLabels[r.frequency]||r.frequency} · ${fmt(r.amount)} · Next: ${r.nextDate}</p>
             </div>
             <span style="font-size:12px;font-weight:700;color:${r.type==='income'?'#10b981':'#ef4444'}">${r.type==='income'?'+':'-'}${fmt(r.amount)}</span>
@@ -492,7 +492,7 @@ function openRecurringManager() {
       <div class="form-group"><label class="form-label">Amount (₹)</label><input id="rec-amt" type="number" class="form-input" placeholder="0"/></div>
       <div class="form-group"><label class="form-label">Start Date</label><input id="rec-date" type="date" class="form-input" value="${today()}"/></div>
       <div class="form-group"><label class="form-label">Category</label>
-        <select id="rec-cat" class="form-input">${(typeof getAllCategories==='function'?getAllCategories():[]).map(c=>`<option>${c.name}</option>`).join('')}</select>
+        <select id="rec-cat" class="form-input">${(typeof getAllCategories==='function'?getAllCategories():[]).map(c=>`<option>${esc(c.name)}</option>`).join('')}</select>
       </div>
       <div class="form-group"><label class="form-label">Description</label><input id="rec-desc" class="form-input" placeholder="e.g. Netflix, Rent"/></div>
     </div>
@@ -528,9 +528,8 @@ function processRecurringTransactions() {
       const next = _advanceDate(r.nextDate, r.frequency, r.day);
       if (!(next > r.nextDate)) break;   // unknown repeat: never post the same day twice
       STATE.transactions = STATE.transactions || [];
-      STATE.transactions.push({ id:genId(), type:r.type, amount:r.amount, date:r.nextDate, category:r.category, description:(r.description||r.category)+' (auto)', icon:r.icon||'🔄' });
+      STATE.transactions.push({ ..._autoStep(r, next), type:r.type, amount:r.amount, category:r.category, description:(r.description||r.category)+' (auto)', icon:r.icon||'🔄' });
       added++;
-      r.nextDate = next;
     }
   });
   if (added > 0) { saveState(); toast(`🔄 ${added} recurring transaction${added>1?'s':''} auto-added`, 'info'); }
@@ -1115,7 +1114,7 @@ function buildSpendingPulseHTML() {
   const lines = [];
   if (todayExp > 0)   lines.push(`<span style="color:#ef4444">💸 Spent ${fmt(todayExp)} today</span>`);
   if (todayInc > 0)   lines.push(`<span style="color:#10b981">💚 Earned ${fmt(todayInc)} today</span>`);
-  if (topToday)       lines.push(`<span style="color:var(--text2)">🏷️ Top: ${topToday.description||topToday.category} (${fmt(topToday.amount)})</span>`);
+  if (topToday)       lines.push(`<span style="color:var(--text2)">🏷️ Top: ${esc(topToday.description||topToday.category)} (${fmt(topToday.amount)})</span>`);
   if (dailyAvg > 0)   lines.push(`<span style="color:var(--text2)">📅 Daily avg: ${fmt(Math.round(dailyAvg))} · Proj month: ${fmt(Math.round(projEnd))}</span>`);
   if (overCount > 0)  lines.push(`<span style="color:#ef4444">🚨 ${overCount} budget${overCount>1?'s':''} exceeded!</span>`);
   else if (warnCount) lines.push(`<span style="color:#f59e0b">⚠️ ${warnCount} budget${warnCount>1?'s':''} near limit</span>`);

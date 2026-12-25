@@ -241,15 +241,14 @@ function openQuickCat(id) {
   const cats = getAllCategories().filter(c => !c.type || c.type === 'both' || c.type === (tx.type === 'income' ? 'income' : 'expense'));
   const name = (tx.description || '').trim();
   const same = name ? (STATE.transactions || []).filter(t => t.id !== id && (t.description || '').trim().toLowerCase() === name.toLowerCase()).length : 0;
-  const safe = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   openModal('🏷️ Change category', `
     <p class="qc-for">${name ? `For <b>${esc(name)}</b> · ${fmt(tx.amount)}` : fmt(tx.amount)}</p>
     ${same ? `<label class="qc-same"><input type="checkbox" id="qc-same" checked/><span>Also move the other <b>${same}</b> "${esc(name)}" entr${same > 1 ? 'ies' : 'y'} &amp; remember it for new ones</span></label>` : ''}
     <div class="qc-grid">${cats.map(c => `
-      <button class="qc-chip ${c.name === tx.category ? 'on' : ''}" onclick="applyQuickCat('${id}','${safe(c.name)}')">
+      <button class="qc-chip ${c.name === tx.category ? 'on' : ''}" onclick="applyQuickCat('${id}','${escJs(c.name)}')">
         <span class="qc-ic" style="background:${catColor(c.name)}">${catIconHtml(c.name)}</span><span class="qc-nm">${esc(c.name)}</span>
       </button>`).join('')}</div>
-    <button class="btn-secondary qc-detail" onclick="closeModal();openCategoryDetail('${safe(tx.category || 'Other')}')">See all ${esc(tx.category || 'Other')} spending →</button>`);
+    <button class="btn-secondary qc-detail" onclick="closeModal();openCategoryDetail('${escJs(tx.category || 'Other')}')">See all ${esc(tx.category || 'Other')} spending →</button>`);
   if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (_) {} }
 }
 function applyQuickCat(id, cat) {

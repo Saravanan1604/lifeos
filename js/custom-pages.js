@@ -70,7 +70,7 @@ function renderCustomPagesMenu() {
 
     return '<button class="nav-item' + (typeof currentPage !== 'undefined' && currentPage === pg.id ? ' active' : '') + '" onclick="navigate(\'' + pg.id + '\')" data-page="' + pg.id + '" style="display:flex;align-items:center;width:100%">' +
       '<span class="nav-icon" style="font-size:15px">' + (pg.icon || '\u{1F4C4}') + '</span>' +
-      '<span class="nav-text">' + pg.name + '</span>' +
+      '<span class="nav-text">' + esc(pg.name) + '</span>' +
       ctrls +
     '</button>';
   }).join('');
@@ -114,7 +114,7 @@ function renameCustomPage(pageId) {
   if (!pg) return;
   openModal('\u270F\uFE0F Rename Page',
     '<div class="form-group"><label class="form-label">Page Name</label>' +
-    '<input type="text" id="cp-rename" class="form-input" value="' + pg.name + '" maxlength="30"/></div>' +
+    '<input type="text" id="cp-rename" class="form-input" value="' + esc(pg.name) + '" maxlength="30"/></div>' +
     '<div class="form-group"><label class="form-label">Icon (emoji)</label>' +
     '<input type="text" id="cp-reicon" class="form-input" value="' + (pg.icon || '\u{1F4C4}') + '" maxlength="4"/></div>' +
     '<div class="modal-actions">' +
@@ -143,7 +143,7 @@ function deleteCustomPage(pageId) {
   if (!pg) return;
   openModal('\u{1F5D1}\uFE0F Delete Page',
     '<div style="text-align:center;padding:8px">' +
-    '<p style="font-size:16px;font-weight:600;margin-bottom:18px">Delete "' + pg.name + '"?</p>' +
+    '<p style="font-size:16px;font-weight:600;margin-bottom:18px">Delete "' + esc(pg.name) + '"?</p>' +
     '<p style="font-size:13px;color:var(--text3);margin-bottom:22px">This will permanently remove this custom page and its layout.</p>' +
     '<div class="modal-actions">' +
     '<button class="btn-secondary" onclick="closeModal()">Cancel</button>' +
@@ -287,7 +287,7 @@ function _cpBuildInsightBar() {
   if (!insights.length) return '<p style="color:var(--text3);text-align:center;padding:12px">No insights yet</p>';
   return '<div class="section-header" style="margin-bottom:12px"><p class="section-title">\u{1F4A1} AI Insights</p></div>' +
     insights.map(function(i) {
-      return '<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.12);margin-bottom:8px"><span style="font-size:22px;flex-shrink:0">' + i.emoji + '</span><div><p style="font-weight:700;font-size:13px;margin-bottom:2px">' + i.title + '</p><p style="font-size:12px;color:var(--text3)">' + i.msg + '</p></div></div>';
+      return '<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.12);margin-bottom:8px"><span style="font-size:22px;flex-shrink:0">' + i.emoji + '</span><div><p style="font-weight:700;font-size:13px;margin-bottom:2px">' + esc(i.title) + '</p><p style="font-size:12px;color:var(--text3)">' + esc(i.msg) + '</p></div></div>';
     }).join('');
 }
 
@@ -327,7 +327,7 @@ function _cpBuildHabits() {
   var pct = habits.length > 0 ? Math.round(doneCount / habits.length * 100) : 0;
   var habitList = habits.slice(0, 5).map(function(h) {
     var done = comps.some(function(c) { return c.habitId === h.id && c.date === todayStr; });
-    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:' + (done ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.03)') + '"><span style="font-size:14px">' + (done ? '\u2705' : '\u2B1C') + '</span><span style="font-size:13px;font-weight:600;flex:1">' + (h.emoji || '\u2B55') + ' ' + h.name + '</span></div>';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:' + (done ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.03)') + '"><span style="font-size:14px">' + (done ? '\u2705' : '\u2B1C') + '</span><span style="font-size:13px;font-weight:600;flex:1">' + (h.emoji || '\u2B55') + ' ' + esc(h.name) + '</span></div>';
   }).join('');
   return '<div class="section-header" style="margin-bottom:12px"><p class="section-title">\u2705 Habits Today</p></div>' +
     '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">' +
@@ -342,7 +342,7 @@ function _cpBuildRecentTx() {
   if (!txns.length) return '<div class="section-header"><p class="section-title">\u{1F4C3} Recent Transactions</p></div><p style="color:var(--text3);text-align:center;padding:12px">No transactions yet</p>';
   return '<div class="section-header" style="margin-bottom:12px"><p class="section-title">\u{1F4C3} Recent Transactions</p></div>' +
     txns.map(function(t) {
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px">' + (t.icon || (t.type === 'income' ? '\u{1F4B0}' : '\u{1F4B8}')) + '</span><div><p style="font-size:13px;font-weight:600">' + (t.category || 'Uncategorized') + '</p><p style="font-size:11px;color:var(--text3)">' + fmtDate(t.date) + '</p></div></div><span style="font-size:14px;font-weight:700;color:' + (t.type === 'income' ? '#10b981' : '#ef4444') + '">' + (t.type === 'income' ? '+' : '-') + fmt(t.amount) + '</span></div>';
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:18px">' + (t.icon || (t.type === 'income' ? '\u{1F4B0}' : '\u{1F4B8}')) + '</span><div><p style="font-size:13px;font-weight:600">' + esc(t.category || 'Uncategorized') + '</p><p style="font-size:11px;color:var(--text3)">' + fmtDate(t.date) + '</p></div></div><span style="font-size:14px;font-weight:700;color:' + (t.type === 'income' ? '#10b981' : '#ef4444') + '">' + (t.type === 'income' ? '+' : '-') + fmt(t.amount) + '</span></div>';
     }).join('');
 }
 
@@ -431,7 +431,7 @@ function _cpBuildAssetsList() {
     var curr = i.currentValue ?? i.amount;
     var pnl = curr - i.amount;
     var pos = pnl >= 0;
-    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--glass)"><span style="font-size:12px;font-weight:600">' + i.name + '</span><b style="font-size:12px;color:' + (pos ? '#10b981' : '#ef4444') + '">' + fmt(curr) + '</b></div>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--glass)"><span style="font-size:12px;font-weight:600">' + esc(i.name) + '</span><b style="font-size:12px;color:' + (pos ? '#10b981' : '#ef4444') + '">' + fmt(curr) + '</b></div>';
   }).join('');
   return '<div class="section-header" style="margin-bottom:12px"><p class="section-title">\u{1F3E6} Assets & Portfolio List</p></div>' +
     '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;color:var(--text3)">Net Worth Portfolio:</span><b style="font-size:15px;color:#00c9a7">' + fmt(netWorth) + '</b></div>' +
@@ -456,7 +456,7 @@ function _cpBuildBudgetProgressList() {
   });
   var rowsHtml = rows.map(function(r) {
     return '<div style="margin-bottom:8px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="font-weight:600">' + r.b.category + '</span><span style="color:var(--text3)">' + fmt(r.spent) + ' / ' + fmt(r.limit) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="font-weight:600">' + esc(r.b.category) + '</span><span style="color:var(--text3)">' + fmt(r.spent) + ' / ' + fmt(r.limit) + '</span></div>' +
       '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,0.06);overflow:hidden">' +
         '<div style="width:' + r.pct + '%;background:' + (r.pct >= 100 ? '#ef4444' : r.pct >= 80 ? '#f59e0b' : '#10b981') + ';height:100%;border-radius:3px"></div>' +
       '</div>' +
@@ -505,7 +505,7 @@ function _cpBuildGoalsList() {
   var goalsHtml = goals.slice(0, 4).map(function(g) {
     var pct = g.target > 0 ? Math.min(100, (g.current / g.target) * 100) : 0;
     return '<div style="margin-bottom:8px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="font-weight:600">' + (g.emoji || '\u{1F3AF}') + ' ' + g.name + '</span><span style="color:var(--text3)">' + fmt(g.current) + ' / ' + fmt(g.target) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span style="font-weight:600">' + (g.emoji || '\u{1F3AF}') + ' ' + esc(g.name) + '</span><span style="color:var(--text3)">' + fmt(g.current) + ' / ' + fmt(g.target) + '</span></div>' +
       '<div style="height:6px;border-radius:3px;background:rgba(255,255,255,0.06);overflow:hidden">' +
         '<div style="width:' + pct + '%;background:#8b5cf6;height:100%;border-radius:3px"></div>' +
       '</div>' +
@@ -525,7 +525,7 @@ function _cpBuildJournalList() {
       '<span style="font-size:20px">' + (moodEmojis[e.moodScore || 5] || '\u{1F610}') + '</span>' +
       '<div style="flex:1;min-width:0">' +
         '<p style="font-size:12px;font-weight:700">' + fmtDate(e.date) + '</p>' +
-        '<p style="font-size:10px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (e.note || 'No notes written') + '</p>' +
+        '<p style="font-size:10px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(e.note || 'No notes written') + '</p>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -539,7 +539,7 @@ function _cpBuildCategoriesList() {
   var custom = STATE.customCategories || [];
   var catsHtml = custom.slice(0, 10).map(function(c) {
     return '<div style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;font-size:11px;font-weight:600">' +
-      '<span>' + c.icon + '</span><span>' + c.name + '</span>' +
+      '<span>' + c.icon + '</span><span>' + esc(c.name) + '</span>' +
     '</div>';
   }).join('');
   return '<div class="section-header" style="margin-bottom:12px"><p class="section-title">\u{1F3F7}\uFE0F Custom Categories</p></div>' +

@@ -753,8 +753,9 @@ function _voiceBankBalance(text) {
   if (!acct) return null;                       // couldn't tell which account
   const old = acct.balance || 0;
   acct.balance = amount;
-  STATE.bankBalanceHistory = STATE.bankBalanceHistory || [];
-  STATE.bankBalanceHistory.push({ accountId: acct.id, balance: amount, prevBalance: old, date: (typeof today === 'function' ? today() : new Date().toISOString().slice(0,10)), note: 'Voice update' });
+  const hist = banks.includes(acct) ? 'bankBalanceHistory' : 'cashBalanceHistory';
+  STATE[hist] = STATE[hist] || [];
+  STATE[hist].push({ id: genId(), accountId: acct.id, balance: amount, prevBalance: old, date: today(), note: 'Voice update', createdAt: new Date().toISOString() });
   saveState();
   const sym = (STATE.settings && STATE.settings.currency) || '₹';
   return `🏦 ${acct.bankName || acct.name} → ${sym}${amount}`;

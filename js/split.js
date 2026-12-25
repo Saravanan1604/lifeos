@@ -123,7 +123,7 @@ function openSplitDetail(id) {
       ${isPayer ? `<b style="font-size:13px;color:var(--text3)">${fmt(p.share)}</b>` : `<button class="btn-secondary" onclick="toggleSplitPaid('${id}',${idx})" style="padding:7px 12px;font-size:12px;font-weight:700;border-radius:10px;${p.paid ? 'color:#10b981;border-color:rgba(16,185,129,0.4)' : ''}">${p.paid ? '✓ Settled' : 'Settle'}</button>`}
     </div>`;
   }).join('');
-  openModal(`🧾 ${esc(s.description || 'Split')}`, `
+  openModal(`🧾 ${s.description || 'Split'}`, `
     <div class="mr-pop">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:var(--glass);margin-bottom:10px">
         <span style="font-weight:700">${_isMe(s.payer) ? 'You' : esc(s.payer)} paid · ${fmt(Math.round(s.amount / (s.people || [1]).length))}/person</span><b style="font-size:18px;color:#6366f1">${fmt(s.amount)}</b></div>

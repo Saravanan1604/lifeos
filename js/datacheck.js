@@ -3,8 +3,9 @@
 //  Finds entries that make totals look wrong and offers one-tap
 //  fixes: loan amount vs what's left, card over its limit, old or
 //  negative balances, one-off spikes in balance history, unusually
-//  large entries, possible duplicates, future dates, and entries
-//  saved as the wrong type. "Looks right" hides an item for good.
+//  large entries, possible duplicates, future dates, repeating bills
+//  that slipped to an earlier day, and entries saved as the wrong
+//  type. "Looks right" hides an item for good.
 // ============================================================
 function _dcIgnored() { return new Set(((STATE.settings || {}).dcIgnore) || []); }
 function dcIgnore(key) { STATE.settings = STATE.settings || {}; STATE.settings.dcIgnore = [...new Set([...(STATE.settings.dcIgnore || []), key])]; saveState(); renderDataCheck(); }
@@ -14,6 +15,31 @@ function dcRemoveLog(kind, id) {
   STATE[key] = (STATE[key] || []).filter(h => h.id !== id);
   try { if (typeof reconcileCurrentBalances === 'function') reconcileCurrentBalances(); } catch (_) {}
   saveState(); toast('Entry removed', 'success'); renderDataCheck();
+}
+// Build 752: repeating bills that slipped. Builds before 751 moved them a day earlier each
+// time, so a rule made on the 5th is now due on the 3rd. Returns the date it should be, or null.
+function _dcRightDate(r) {
+  if (r.enabled === false || r.day || !r.nextDate || !r.createdAt) return null;
+  const near = t => Math.abs(Date.parse(t.createdAt) - Date.parse(r.createdAt)) < 5000 && +t.amount === +r.amount;
+  const src = (STATE.transactions || []).find(t => t.id === r.sourceTxId) || (STATE.transactions || []).find(near); if (!src) return null;
+  const from = Money.day(src), day = +from.slice(8, 10), gap = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+  let d = from, before = from;
+  for (let i = 0; d < r.nextDate && i < 3000; i++) { before = d; const n = _advanceDate(d, r.frequency, day); if (!(n > d)) return null; d = n; }
+  const ok = gap(r.nextDate, d) <= 15 ? d : day > 28 && gap(before, r.nextDate) <= 5 ? before : null;   // 31 Jan used to jump to 2 Mar
+  return ok && ok !== r.nextDate && ok >= today() ? ok : null;
+}
+function dcFixDate(id, date) {
+  const r = (STATE.recurring || []).find(x => x.id === id); if (!r) return;
+  r.nextDate = date; r.day = +date.slice(8, 10); saveState(); toast(`Next one is on ${fmtDate(date)} ✓`, 'success'); renderDataCheck();
+}
+const _dcSame = t => [Money.day(t), t.type, Money.amt(t), (t.description || '').trim().toLowerCase(), t.category].join('|');
+function dcDropCopies(id) {
+  const t = (STATE.transactions || []).find(x => x.id === id); if (!t) return;
+  const drop = STATE.transactions.filter(x => x !== t && _dcSame(x) === _dcSame(t));
+  if (!drop.length || !confirm(`Keep one "${t.description || t.category}" and delete the other ${drop.length}? Linked account balances are corrected too.`)) return;
+  drop.forEach(_reverseTxFromAccount);
+  const gone = new Set(drop); STATE.transactions = STATE.transactions.filter(x => !gone.has(x));
+  saveState(); toast(`${drop.length} copies deleted ✓`, 'success'); renderDataCheck();
 }
 function dataCheckItems() {
   const out = [], ign = _dcIgnored(), S = v => (typeof _asShort === 'function' ? _asShort(v) : fmt(v));
@@ -45,7 +71,10 @@ function dataCheckItems() {
       if (Math.abs(v - p) > base * 1.5 && Math.abs(v - n) > base * 1.5 && Math.abs(p - n) < base * 0.5 && Math.abs(v - p) > 20000 && h[i].id)
         add({ key: 'spike:' + h[i].id, sev: 'mid', ic: 'activity', t: `${nm(a)}: odd balance on ${fmtDate(h[i].date)}`, s: `${fmt(Math.round(p))} → ${fmt(Math.round(v))} → ${fmt(Math.round(n))}. A one-off jump like this is usually a typing mistake.`, fix: [['Remove this entry', `dcRemoveLog('${kind}','${h[i].id}')`]] }); }
   }));
-  // 5. transactions: future dates, very large, duplicates
+  // 5. repeating bills that slipped to an earlier day
+  (STATE.recurring || []).forEach(r => { const d = _dcRightDate(r); if (!d) return; const w = r.frequency === 'weekly' ? { weekday: 'long' } : { day: 'numeric', month: 'short' }, F = x => new Date(x + 'T00:00:00').toLocaleDateString('en-IN', w);
+    add({ key: 'rep:' + r.id, sev: 'mid', ic: 'repeat', t: `${r.description || r.category}: repeat date slipped`, s: `It started on ${F(Money.day((STATE.transactions || []).find(t => t.id === r.sourceTxId) || { date: d }))}, but is next due ${fmtDate(r.nextDate)}. An older version moved it a day earlier each time.`, fix: [[`Set to ${fmtDate(d)}`, `dcFixDate('${r.id}','${d}')`]] }); });
+  // 6. transactions: future dates, very large, duplicates
   const tx = STATE.transactions || [], spend = tx.filter(t => Money.isSpend(t)).map(Money.amt).sort((x, y) => x - y);
   const p90 = spend.length >= 20 ? spend[Math.floor(spend.length * 0.9)] : null;
   const fut = new Date(); fut.setDate(fut.getDate() + 2); const futS = _ymdLocal(fut);
@@ -56,11 +85,11 @@ function dataCheckItems() {
     if (p90 && Money.isSpend(t) && a > Math.max(p90 * 8, 50000) && !/emi|rent|loan|insurance|investment|sip/i.test(t.category || '') && !recur.has(nm.toLowerCase()))
       add({ key: 'big:' + t.id, sev: 'low', ic: 'zap', t: `Very large: ${nm}`, s: `${fmt(a)} on ${fmtDate(d)} (${t.category || 'Other'}). If this is a typo it changes every total.`, fix: [['Open', `openTxDetail('${t.id}')`]] });
   });
-  const seen = {}; tx.forEach(t => { const k = [Money.day(t), t.type, Money.amt(t), (t.description || '').trim().toLowerCase(), t.category].join('|'); (seen[k] = seen[k] || []).push(t); });
+  const seen = {}; tx.forEach(t => { const k = _dcSame(t); (seen[k] = seen[k] || []).push(t); });
   Object.values(seen).filter(g => g.length > 1 && Money.amt(g[0]) > 0).forEach(g => {
-    const t = g[0]; add({ key: 'dup:' + g.map(x => x.id).sort().join(','), sev: 'mid', ic: 'copy', t: `${g.length}× the same entry: ${t.description || t.category}`, s: `${fmt(Money.amt(t))} on ${fmtDate(Money.day(t))}, saved ${g.length} times.`, fix: [['Delete the copy', `deleteTx('${g[g.length - 1].id}');setTimeout(renderDataCheck,300)`], ['Open', `openTxDetail('${t.id}')`]] });
+    const t = g[0], many = g.length > 2; add({ key: 'dup:' + (g.length > 5 ? g.map(x => x.id).sort()[0] + ':' + g.length : g.map(x => x.id).sort().join(',')), sev: 'mid', ic: 'copy', t: `${g.length}× the same entry: ${t.description || t.category}`, s: `${fmt(Money.amt(t))} on ${fmtDate(Money.day(t))}, saved ${g.length} times.`, fix: [many ? [`Delete ${g.length - 1} copies`, `dcDropCopies('${t.id}')`] : ['Delete the copy', `deleteTx('${g[g.length - 1].id}');setTimeout(renderDataCheck,300)`], ['Open', `openTxDetail('${t.id}')`]] });
   });
-  // 6. income / expense type mix-ups (existing check)
+  // 7. income / expense type mix-ups (existing check)
   try { const gs = Money.mismatches(); if (gs.length) { const n = gs.reduce((s, g) => s + g.ids.length, 0);
     add({ key: 'type:' + n, sev: 'mid', ic: 'shuffle', t: `${n} ${n === 1 ? 'entry' : 'entries'} saved as the wrong type`, s: `e.g. ${gs[0].category} saved as ${gs[0].have}.`, fix: [['Review', 'openDataCheck()']] }); } } catch (_) {}
   const rank = { high: 0, mid: 1, low: 2 };

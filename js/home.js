@@ -163,7 +163,7 @@ function _homeAnalyticsHtml(F) {
     if (!tot) body = `<p class="hx-s" style="padding:24px 0;text-align:center">No spending this month yet.</p>`;
     else {
       body = `<div class="hx-rose-wrap"><div class="hx-rose">${_homeRoseSvg(ent, tot, cols)}<div class="hx-donut-c"><span>${F.now.toLocaleDateString('en-IN', { month: 'long' })}</span><b>${_H.short(tot)}</b></div></div></div>
-        <div class="hx-crows">${ent.map(([c, v], i) => `<button class="hx-crow" style="--c:${cols[i]}" onclick="${c === 'Others' ? "navigate('spending')" : `openCategoryDetail('${c.replace(/'/g, "\\'")}')`}"><span class="hx-crow-ic">${c === 'Others' ? '<i data-lucide="layers"></i>' : (typeof catIconHtml === 'function' ? catIconHtml(c) : '')}</span><span class="hx-crow-m"><b>${esc(c)}</b><em>${_H.pct(v, tot)}%</em></span><b class="hx-crow-v">${fmt(Math.round(v))}</b></button>`).join('')}</div>`;
+        <div class="hx-crows">${ent.map(([c, v], i) => `<button class="hx-crow" style="--c:${cols[i]}" onclick="${c === 'Others' ? "navigate('spending')" : `openCategoryDetail('${escJs(c)}')`}"><span class="hx-crow-ic">${c === 'Others' ? '<i data-lucide="layers"></i>' : (typeof catIconHtml === 'function' ? catIconHtml(c) : '')}</span><span class="hx-crow-m"><b>${esc(c)}</b><em>${_H.pct(v, tot)}%</em></span><b class="hx-crow-v">${fmt(Math.round(v))}</b></button>`).join('')}</div>`;
       cap = `This month by category · tap one to drill in`;
     }
   }

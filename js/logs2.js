@@ -109,7 +109,7 @@ function tidyLogs(days) {
     Object.values(groups).forEach(g => {
       if (g.length === 1) { keep.push(g[0]); return; }
       const last = { ...g[g.length - 1] };
-      last[L.prev] = g[0][L.prev]; last.merged = g.reduce((n, h) => n + (h.merged || 1), 0); delete last.txId; last.note = '';
+      last[L.prev] = g[0][L.prev]; last.merged = g.reduce((n, h) => n + (h.merged || 1), 0); delete last.txId; delete last.by; last.note = '';
       keep.push(last); removed += g.length - 1;
     });
     if (removed) STATE[L.key] = keep.sort(order);

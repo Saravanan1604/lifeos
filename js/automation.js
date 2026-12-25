@@ -207,7 +207,7 @@ function renderSmartApp() {
         <div class="hx-an-head"><p class="hx-t">Subscriptions found</p>${subs.length ? `<span class="an-sub">~${fmt(Math.round(subTotal))}/mo</span>` : ''}</div>
         ${subs.length ? subs.map(s => `<div class="sm-sub">
             <div class="sm-sub-m"><b>${esc(s.name)}</b><span>${fmt(s.amount)} · ${typeof _freqLabel === 'function' ? _freqLabel(s.freq) : s.freq} · seen ${s.count}× · next ~${fmtDate(s.next)}</span></div>
-            <div class="sm-sub-a"><button class="on" onclick="trackSubscription('${s.key.replace(/'/g, "\\'")}')">Track</button><button onclick="dismissSubscription('${s.key.replace(/'/g, "\\'")}')">Not one</button></div>
+            <div class="sm-sub-a"><button class="on" onclick="trackSubscription('${escJs(s.key)}')">Track</button><button onclick="dismissSubscription('${escJs(s.key)}')">Not one</button></div>
           </div>`).join('')
           : `<p class="hx-s">No untracked repeating payments found in the last year. ${trackedSubs.length ? `You're tracking ${trackedSubs.length} recurring payment${trackedSubs.length > 1 ? 's' : ''}.` : ''}</p>`}
         ${trackedSubs.length ? `<button class="hx-ask" onclick="navigate('recurring')"><i data-lucide="repeat"></i> Manage ${trackedSubs.length} recurring payment${trackedSubs.length > 1 ? 's' : ''}</button>` : ''}
@@ -274,14 +274,14 @@ function openNotifPanel() {
       ${list.length ? list.map(a => { const sv = _SEV[a.type] || _SEV.info; const js = (a.action || '').replace(/"/g, '&quot;');
         return `<div class="al-item sev-${sv.k} ${a._read ? 'read' : ''}">
           <span class="al-ic"><i data-lucide="${sv.ic}"></i></span>
-          <div class="al-body" onclick="alertOpen('${a._k}', &quot;${(a.action || '').replace(/"/g, '\\x22')}&quot;)">
+          <div class="al-body" onclick="alertOpen('${escJs(a._k)}', &quot;${(a.action || '').replace(/"/g, '\\x22')}&quot;)">
             <p class="al-sev">${sv.l}${a._read ? '' : ' · <b>new</b>'}</p>
-            <p class="al-t">${a.title}</p>
-            <p class="al-s">${a.sub || ''}</p>
+            <p class="al-t">${esc(a.title)}</p>
+            <p class="al-s">${esc(a.sub)}</p>
             ${a.bill ? `<div class="notif-bill-acts"><button onclick="event.stopPropagation();billPayNow('${a.bill}')">✓ Paid now</button><button onclick="event.stopPropagation();billSkip('${a.bill}')">Skip once</button></div>` : ''}
             ${a.action ? `<span class="al-go">Open →</span>` : ''}
           </div>
-          ${_alShowDismissed ? `<button class="al-x" title="Restore" onclick="alertRestore('${a._k}')"><i data-lucide="rotate-ccw"></i></button>` : `<button class="al-x" title="Dismiss" onclick="alertDismiss('${a._k}')"><i data-lucide="x"></i></button>`}
+          ${_alShowDismissed ? `<button class="al-x" title="Restore" onclick="alertRestore('${escJs(a._k)}')"><i data-lucide="rotate-ccw"></i></button>` : `<button class="al-x" title="Dismiss" onclick="alertDismiss('${escJs(a._k)}')"><i data-lucide="x"></i></button>`}
         </div>`; }).join('')
         : `<div class="al-empty"><i data-lucide="${_alShowDismissed ? 'archive' : 'party-popper'}"></i><p>${_alShowDismissed ? 'No dismissed alerts.' : _alFilter === 'all' ? "You're on track — no alerts right now." : 'Nothing in this category.'}</p></div>`}
       <div class="al-foot">

@@ -35,7 +35,7 @@ function renderHealth() {
             ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="mood-btn${todayEntry?.mood===n?' selected':''}" onclick="selectMood(${n})" id="mood-${n}">${moodEmojis[n]||n}<span style="font-size:10px;display:block">${n}</span></button>`).join('')}
           </div>
         </div>
-        <div class="form-group" style="margin-top:12px"><label class="form-label">📝 How are you feeling?</label><textarea id="h-note" class="form-input" placeholder="Write how your day went..." style="min-height:70px">${todayEntry?.note||''}</textarea></div>
+        <div class="form-group" style="margin-top:12px"><label class="form-label">📝 How are you feeling?</label><textarea id="h-note" class="form-input" placeholder="Write how your day went..." style="min-height:70px">${esc(todayEntry?.note)}</textarea></div>
         <button class="btn-primary" style="margin-top:14px" onclick="saveHealthEntry()">Save Today's Health</button>
       </div>
 
@@ -50,7 +50,7 @@ function renderHealth() {
         <div style="padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.08)"><p class="section-title"><i data-lucide="calendar"></i> History</p></div>
         ${entries.slice(0,10).map(e => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.04)">
-            <div><p style="font-weight:600;font-size:13px">${fmtDate(e.date)}</p><p style="font-size:11px;color:var(--text3)">${e.note||'No note'}</p></div>
+            <div><p style="font-weight:600;font-size:13px">${fmtDate(e.date)}</p><p style="font-size:11px;color:var(--text3)">${esc(e.note||'No note')}</p></div>
             <div style="display:flex;gap:12px;text-align:center">
               <div><p style="font-size:14px">😴</p><p style="font-size:11px;color:rgba(241,245,249,0.6)">${e.sleep||'-'}h</p></div>
               <div><p style="font-size:14px">${moodEmojis[e.mood||5]}</p><p style="font-size:11px;color:rgba(241,245,249,0.6)">${e.mood||'-'}/10</p></div>
@@ -257,7 +257,7 @@ function renderHabits() {
             <div style="display:flex;align-items:center;gap:12px">
               <button class="habit-check ${done?'done':''}" onclick="${hasTarget ? `logHabitFull('${h.id}')` : `toggleHabit('${h.id}')`}" title="${done?'Mark undone':'Mark done'}">${done?'✓':''}</button>
               <div class="habit-info" style="flex:1">
-                <div class="habit-name">${h.emoji||'⭕'} ${h.name}${hasTarget ? `<span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:8px">Target: ${h.target} ${h.unit||''}</span>` : ''}</div>
+                <div class="habit-name">${h.emoji||'⭕'} ${esc(h.name)}${hasTarget ? `<span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:8px">Target: ${h.target} ${esc(h.unit)}</span>` : ''}</div>
                 ${streak > 0
                   ? `<div class="habit-streak">🔥 ${streak}-day streak</div>`
                   : `<div class="habit-streak" style="color:var(--text3)">Start your streak today!</div>`}
@@ -269,14 +269,14 @@ function renderHabits() {
             <!-- Progress bar for target habits -->
             <div>
               <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:5px">
-                <span>${logged} / ${h.target} ${h.unit||''}</span>
+                <span>${logged} / ${h.target} ${esc(h.unit)}</span>
                 <span style="font-weight:700;color:${done?'#10b981':'#fbbf24'}">${pct}%</span>
               </div>
               <div class="progress-bar" style="height:8px;margin-bottom:10px">
                 <div class="progress-fill" style="width:${pct}%;background:${done?'linear-gradient(90deg,#10b981,#059669)':'linear-gradient(90deg,#00b09b,#00c9a7)'}"></div>
               </div>
               <div style="display:flex;gap:8px;align-items:center">
-                <input type="number" id="log-${h.id}" class="form-input" placeholder="How much did you do? (${h.unit||'units'})" style="flex:1;padding:8px 12px;font-size:13px" min="0" max="${h.target}"/>
+                <input type="number" id="log-${h.id}" class="form-input" placeholder="How much did you do? (${esc(h.unit||'units')})" style="flex:1;padding:8px 12px;font-size:13px" min="0" max="${h.target}"/>
                 <button class="btn-primary btn-sm" onclick="logHabitProgress('${h.id}')">+ Log</button>
                 ${logged > 0 ? `<button class="btn-secondary btn-sm" onclick="resetHabitLog('${h.id}')" style="font-size:11px">↺ Reset</button>` : ''}
               </div>
@@ -489,8 +489,8 @@ function renderGoals() {
                 <div style="display:flex;align-items:center;gap:11px;flex:1;min-width:0">
                   <span class="goal-ic" style="background:${done?'rgba(16,185,129,0.15)':'rgba(99,102,241,0.15)'};color:${done?'#10b981':'#8b5cf6'}"><i data-lucide="${done?'check-circle-2':'target'}"></i></span>
                   <div style="min-width:0">
-                    <p style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.name}</p>
-                    <p style="font-size:12px;color:var(--text3);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.category||'Personal'}${g.autoSync ? ' · <i data-lucide="link" class="goal-mini-ic" style="color:#00c9a7"></i> <span style="color:#00c9a7">' + _goalSyncSourceLabel(g) + '</span>' : ''}</p>
+                    <p style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.name)}</p>
+                    <p style="font-size:12px;color:var(--text3);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.category||'Personal')}${g.autoSync ? ' · <i data-lucide="link" class="goal-mini-ic" style="color:#00c9a7"></i> <span style="color:#00c9a7">' + esc(_goalSyncSourceLabel(g)) + '</span>' : ''}</p>
                   </div>
                 </div>
                 <button class="goal-x" onclick="event.stopPropagation();deleteGoal('${g.id}')" title="Delete goal"><i data-lucide="x"></i></button>
@@ -513,7 +513,7 @@ function renderGoals() {
                 </div>` : `<p style="font-size:11px;color:var(--text3);margin-top:8px;display:flex;align-items:center;gap:5px"><i data-lucide="link" class="goal-mini-ic"></i> Automatically updates from your linked source(s)</p>`}
               ` : `
                 <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
-                  <span style="color:var(--text2)">${g.description||'Milestone goal'}</span>
+                  <span style="color:var(--text2)">${esc(g.description||'Milestone goal')}</span>
                   <span style="font-weight:700;color:${done?'#10b981':'#fbbf24'}">${pct}%</span>
                 </div>
                 <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${done?'#10b981':'linear-gradient(90deg,#6366f1,#8b5cf6)'}"></div></div>`}
@@ -531,7 +531,7 @@ function _goalSourcesHTML(checked) {
   const sel = new Set(checked || []);
   const row = (value, icon, name, val) => `
     <label class="gl-src-row" style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);cursor:pointer;font-size:13px">
-      <input type="checkbox" class="auto-cb" name="g-source" value="${value}" ${sel.has(value) ? 'checked' : ''}/>
+      <input type="checkbox" class="auto-cb" name="g-source" value="${esc(value)}" ${sel.has(value) ? 'checked' : ''}/>
       <span class="gl-src-ic" style="font-size:16px;flex-shrink:0">${icon}</span>
       <span class="gl-src-name" style="flex:1;font-weight:600;min-width:0">${name}</span>
       ${val != null ? `<span class="gl-src-val" style="color:var(--text3);font-weight:600;white-space:nowrap">${val}</span>` : ''}

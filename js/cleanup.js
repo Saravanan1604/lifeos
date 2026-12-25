@@ -123,7 +123,7 @@
     const t = document.createElement('div');
     t.className = 'nt nt-' + type;
     t.innerHTML = `<span class="nt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${TI[type]}</svg></span><span class="nt-tx"></span><i class="nt-bar"></i>`;
-    t.querySelector('.nt-tx').innerHTML = clean;
+    t.querySelector('.nt-tx').textContent = clean;
     const kill = () => { if (!t.isConnected) return; t.classList.add('out'); setTimeout(() => t.remove(), 260); };
     t.onclick = kill;
     c.appendChild(t);

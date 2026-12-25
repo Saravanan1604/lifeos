@@ -24,3 +24,9 @@ jobs:
         run: node tools/smoke-test.js
       - name: Check dates and repeating bills (India time)
         run: node tools/date-test.js
+      - name: Check account balances after edits, deletes and transfers
+        run: node tools/balance-test.js
+      - name: Check that two devices stay in step
+        run: node tools/sync-test.js
+      - name: Check that typed text is only ever shown as text
+        run: node tools/safe-text-test.js

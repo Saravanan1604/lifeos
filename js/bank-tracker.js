@@ -7,37 +7,21 @@ let trendPeriod        = '30d';   // '30d' | '1y' — shared by bank, card & cas
 
 function setTrendPeriod(p) { trendPeriod = p; renderBankTracker(); }
 
-// The current balance / outstanding shown for an account/card must always be
-// the value from its most recent DATED snapshot (newest date, then newest
-// createdAt) — not whatever a stray edit or import last wrote. This self-heals
-// any stored field that drifted out of sync with the history log.
-function _latestSnapValue(history, idField, id, valField) {
-  let latest = null;
-  (history || []).forEach(h => {
-    if (h[idField] !== id) return;
-    if (!latest || h.date > latest.date ||
-        (h.date === latest.date && (h.createdAt || '') > (latest.createdAt || ''))) {
-      latest = h;
-    }
+// The current balance / outstanding shown for an account/card must always follow from
+// its history (last typed balance + linked entries after it, see _acctRecalc in
+// finance.js) — not whatever a stray edit, import or sync last wrote.
+function _acctRecalcAll() {
+  const moved = [];
+  Object.entries(_ACCT).forEach(([kind, K]) => {
+    const used = new Set((STATE[K.hist] || []).map(h => h[K.idF]));
+    (STATE[K.list] || []).forEach(a => { if (used.has(a.id) && _acctRecalc(kind, a)) moved.push(a.bankName || a.name || 'Account'); });
   });
-  return latest ? latest[valField] : null;
+  return moved;
 }
-
 function reconcileCurrentBalances() {
-  let changed = false;
-  (STATE.creditCards || []).forEach(c => {
-    const v = _latestSnapValue(STATE.creditCardHistory, 'cardId', c.id, 'outstanding');
-    if (v !== null && c.outstanding !== v) { c.outstanding = v; changed = true; }
-  });
-  (STATE.bankAccounts || []).forEach(a => {
-    const v = _latestSnapValue(STATE.bankBalanceHistory, 'accountId', a.id, 'balance');
-    if (v !== null && a.balance !== v) { a.balance = v; changed = true; }
-  });
-  (STATE.cashAccounts || []).forEach(a => {
-    const v = _latestSnapValue(STATE.cashBalanceHistory, 'accountId', a.id, 'balance');
-    if (v !== null && a.balance !== v) { a.balance = v; changed = true; }
-  });
-  if (changed && typeof saveState === 'function') saveState();
+  const moved = _acctRecalcAll(); if (!moved.length) return;
+  saveState();
+  toast(`${moved.join(', ')}: balance corrected from its history`, 'info');
 }
 
 // Build a balance/outstanding trend series.
@@ -237,7 +221,7 @@ function renderBankTracker() {
           <div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;padding:0 4px">
             <div style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${acc?`linear-gradient(135deg,${acc.color||'#1e293b'},${acc.color2||'#0f172a'})`:'rgba(99,102,241,0.2)'};font-size:17px;flex-shrink:0">${acc?.icon||'🏦'}</div>
             <div style="max-width:78%">
-              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?(acc?.bankName||'Bank')+' · ':''}${isTx?(isIn?'💸 Transfer In':'💸 Transfer Out'):'💰 Balance Update'}</div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?esc(acc?.bankName||'Bank')+' · ':''}${isTx?(isIn?'💸 Transfer In':'💸 Transfer Out'):'💰 Balance Update'}</div>
               <div style="background:${bubbleBg};border:1px solid ${bubbleBorder};border-radius:4px 16px 16px 16px;padding:12px 16px">
                 <div style="font-size:24px;font-weight:900;color:${isLight?'#065f46':'#fff'};letter-spacing:-0.5px">${fmt(h.balance)}</div>
                 ${delta !== null ? `
@@ -245,7 +229,7 @@ function renderBankTracker() {
                     <span style="font-size:12px;font-weight:700;color:${dc}">${di} ${same?'No change':(up?'+':'')+fmt(Math.abs(delta))}</span>
                     ${h.prevBalance !== undefined ? `<span style="font-size:10px;color:var(--text3)">from ${fmt(h.prevBalance)}</span>` : ''}
                   </div>` : ''}
-                ${h.note && h.note !== 'Manual update' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${h.note}</div>` : ''}
+                ${h.note && h.note !== 'Manual update' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${esc(h.note)}</div>` : ''}
                 <div style="display:flex;justify-content:flex-end;margin-top:6px">
                   <button onclick="deleteBankHistoryEntry('${entryId}','${date}',${idx})" style="background:none;border:none;color:rgba(239,68,68,0.35);cursor:pointer;font-size:11px;padding:2px 6px;border-radius:4px;transition:.2s" onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.1)'" onmouseout="this.style.color='rgba(239,68,68,0.35)';this.style.background='none'">✕ delete</button>
                 </div>
@@ -370,7 +354,7 @@ function renderBankTracker() {
             <p style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase">Quick Log</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               ${accounts.map(a=>`
-                <button onclick="openQuickBalanceModal('${a.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(0,201,167,0.08);border:1px solid rgba(0,201,167,0.2);color:#00c9a7;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(0,201,167,0.18)'" onmouseout="this.style.background='rgba(0,201,167,0.08)'"><span>${a.icon||'🏦'}</span>${a.bankName}</button>`).join('')}
+                <button onclick="openQuickBalanceModal('${a.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(0,201,167,0.08);border:1px solid rgba(0,201,167,0.2);color:#00c9a7;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(0,201,167,0.18)'" onmouseout="this.style.background='rgba(0,201,167,0.08)'"><span>${a.icon||'🏦'}</span>${esc(a.bankName)}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -420,7 +404,7 @@ function renderBankTracker() {
             <div style="display:flex;align-items:center;gap:14px;min-width:0">
               <div class="tlog-ic" style="width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,0.25)"><i data-lucide="arrow-left-right" style="width:20px;height:20px"></i></div>
               <div style="min-width:0">
-                <p class="tlog-title" style="font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${from?.bankName||'?'} → ${to?.bankName||'?'}</p>
+                <p class="tlog-title" style="font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(from?.bankName||'?')} → ${esc(to?.bankName||'?')}</p>
                 <p class="tlog-meta" style="font-size:12px;color:var(--text3)">${t.note?esc(t.note)+' · ':''}${fmtDate(t.date)}</p>
               </div>
             </div>
@@ -517,7 +501,7 @@ function openQuickBalanceModal(preSelectedId) {
   if (!accounts.length) { toast('Add a bank account first in Finance', 'error'); return; }
 
   const opts = accounts.map(a =>
-    `<option value="${a.id}" ${preSelectedId === a.id ? 'selected' : ''}>${a.icon||'🏦'} ${a.bankName} — ${fmt(a.balance||0)}</option>`
+    `<option value="${a.id}" ${preSelectedId === a.id ? 'selected' : ''}>${a.icon||'🏦'} ${esc(a.bankName)} — ${fmt(a.balance||0)}</option>`
   ).join('');
 
   const todayStr = today();
@@ -688,7 +672,7 @@ function deleteBankHistoryEntry(id, date, idx) {
 function openTransferModal() {
   const accounts = STATE.bankAccounts || [];
   if (accounts.length < 2) { toast('Need at least 2 accounts to transfer', 'warning'); return; }
-  const opts = accounts.map(a => `<option value="${a.id}">${a.icon||'🏦'} ${a.bankName} (${fmt(a.balance||0)})</option>`).join('');
+  const opts = accounts.map(a => `<option value="${a.id}">${a.icon||'🏦'} ${esc(a.bankName)} (${fmt(a.balance||0)})</option>`).join('');
   openModal('⇄ Transfer Between Accounts', `
     <div class="form-group"><label class="form-label">From Account</label>
       <select id="tf-from" class="form-input">${opts}</select></div>
@@ -722,16 +706,11 @@ function saveTransfer() {
   if (!from || !to) return;
   if (from.balance < amount) { toast(`Insufficient balance in ${from.bankName}`, 'error'); return; }
 
-  from.balance -= amount;
-  to.balance   += amount;
-
   STATE.bankTransfers = STATE.bankTransfers || [];
-  STATE.bankTransfers.push({ id: genId(), fromId, toId, amount, date, note });
-
-  STATE.bankBalanceHistory = STATE.bankBalanceHistory || [];
-  const ts = new Date().toISOString();
-  STATE.bankBalanceHistory.push({ id: genId(), accountId: fromId, balance: from.balance, prevBalance: from.balance + amount, date, note: `Transfer out → ${to.bankName}`,   createdAt: ts });
-  STATE.bankBalanceHistory.push({ id: genId(), accountId: toId,   balance: to.balance,   prevBalance: to.balance - amount,   date, note: `Transfer in ← ${from.bankName}`, createdAt: ts });
+  const id = genId(), createdAt = new Date().toISOString();
+  STATE.bankTransfers.push({ id, fromId, toId, amount, date, note });
+  _acctAdd('bank', from, -amount, { date, note: `Transfer out → ${to.bankName}`,   txId: id, createdAt });
+  _acctAdd('bank', to,    amount, { date, note: `Transfer in ← ${from.bankName}`, txId: id, createdAt });
 
   saveState();
   closeModal();
@@ -741,7 +720,14 @@ function saveTransfer() {
 }
 
 function deleteTransfer(id) {
-  STATE.bankTransfers = (STATE.bankTransfers || []).filter(t => t.id !== id);
+  const t = (STATE.bankTransfers || []).find(x => x.id === id); if (!t) return;
+  // Transfers saved before build 752 have no link to their two history lines: find them by day and amount
+  [[t.fromId, 'Transfer out', -t.amount], [t.toId, 'Transfer in', t.amount]].forEach(([acc, word, by]) => {
+    const all = (STATE.bankBalanceHistory || []).filter(h => h.accountId === acc && h.date === t.date && (h.note || '').startsWith(word));
+    const h = !all.some(x => x.txId === id) && all.find(x => !x.txId && _acctSame(x.by != null ? x.by : x.balance - x.prevBalance, by)); if (h) h.txId = id;
+  });
+  _reverseTxFromAccount({ id });
+  STATE.bankTransfers = STATE.bankTransfers.filter(x => x.id !== id);
   saveState();
   toast('Transfer removed', 'info');
   renderBankTracker();
@@ -825,7 +811,7 @@ function renderCCTracker() {
           <div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;padding:0 4px">
             <div style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${card?`linear-gradient(135deg,${card.color||'#1e293b'},${card.color2||'#0f172a'})`:'rgba(239,68,68,0.2)'};font-size:17px;flex-shrink:0">💳</div>
             <div style="max-width:78%">
-              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?(card?.bankName||'Card')+' · ':''}💳 Outstanding Update</div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?esc(card?.bankName||'Card')+' · ':''}💳 Outstanding Update</div>
               <div style="background:${isLight?'rgba(239,68,68,0.12)':'rgba(239,68,68,0.08)'};border:1px solid ${isLight?'rgba(239,68,68,0.4)':'rgba(239,68,68,0.25)'};border-radius:4px 16px 16px 16px;padding:12px 16px">
                 <div style="font-size:24px;font-weight:900;color:${isLight?'#b91c1c':'#fff'};letter-spacing:-0.5px">${fmt(h.outstanding)}</div>
                 ${delta !== null ? `
@@ -838,7 +824,7 @@ function renderCCTracker() {
                     <div style="height:4px;border-radius:4px;background:${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.1)'}"><div style="height:4px;border-radius:4px;width:${Math.min(100,pct)}%;background:${uc}"></div></div>
                     <span style="font-size:10px;color:var(--text3);margin-top:3px;display:block">${pct}% of ${fmt(card.limit||0)} limit</span>
                   </div>` : ''}
-                ${h.note && h.note !== 'Balance update' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${h.note}</div>` : ''}
+                ${h.note && h.note !== 'Balance update' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${esc(h.note)}</div>` : ''}
                 <div style="display:flex;justify-content:flex-end;margin-top:6px">
                   <button onclick="deleteCCHistoryEntry('${h.id||''}','${date}',${idx})" style="background:none;border:none;color:rgba(239,68,68,0.35);cursor:pointer;font-size:11px;padding:2px 6px;border-radius:4px;transition:.2s" onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.1)'" onmouseout="this.style.color='rgba(239,68,68,0.35)';this.style.background='none'">✕ delete</button>
                 </div>
@@ -937,7 +923,7 @@ function renderCCTracker() {
               <div onclick="bankTrackerCard='${c.id}';renderBankTracker()" style="flex-shrink:0;padding:10px 16px;border-radius:14px;background:${isActive?'rgba(239,68,68,0.15)':'rgba(255,255,255,0.06)'};border:1px solid ${isActive?'rgba(239,68,68,0.4)':'rgba(255,255,255,0.08)'};cursor:pointer;min-width:130px">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
                   <span style="font-size:16px">💳</span>
-                  <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${c.bankName}</p>
+                  <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${esc(c.bankName)}</p>
                 </div>
                 <p style="font-size:16px;font-weight:900;color:#ef4444">${fmt(c.outstanding||0)}</p>
                 <div style="height:3px;border-radius:3px;background:rgba(255,255,255,0.1);margin-top:5px"><div style="height:3px;border-radius:3px;width:${Math.min(100,pct)}%;background:${uc}"></div></div>
@@ -984,7 +970,7 @@ function renderCCTracker() {
             <p style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase">Quick Update</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               ${cards.map(c=>`
-                <button onclick="openUpdateCCModal('${c.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#ef4444;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(239,68,68,0.18)'" onmouseout="this.style.background='rgba(239,68,68,0.08)'">💳 ${c.bankName}</button>`).join('')}
+                <button onclick="openUpdateCCModal('${c.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#ef4444;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(239,68,68,0.18)'" onmouseout="this.style.background='rgba(239,68,68,0.08)'">💳 ${esc(c.bankName)}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -1175,7 +1161,7 @@ function renderCashTracker() {
           <div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;padding:0 4px">
             <div style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#78350f,#92400e);font-size:17px;flex-shrink:0">💵</div>
             <div style="max-width:78%">
-              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?(acc?.name||'Cash')+' · ':''}💵 Cash Balance Update</div>
+              <div style="font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:600;padding-left:2px">${!selId?esc(acc?.name||'Cash')+' · ':''}💵 Cash Balance Update</div>
               <div style="background:${isLight?'rgba(245,158,11,0.15)':'rgba(245,158,11,0.08)'};border:1px solid ${isLight?'rgba(245,158,11,0.45)':'rgba(245,158,11,0.25)'};border-radius:4px 16px 16px 16px;padding:12px 16px">
                 <div style="font-size:24px;font-weight:900;color:${isLight?'#92400e':'#fff'};letter-spacing:-0.5px">${fmt(h.balance)}</div>
                 ${delta !== null ? `
@@ -1183,7 +1169,7 @@ function renderCashTracker() {
                     <span style="font-size:12px;font-weight:700;color:${dc}">${di} ${same?'No change':(up?'+':'')+fmt(Math.abs(delta))}</span>
                     ${h.prevBalance !== undefined ? `<span style="font-size:10px;color:var(--text3)">from ${fmt(h.prevBalance)}</span>` : ''}
                   </div>` : ''}
-                ${h.note && h.note !== 'Manual update' && h.note !== 'Wallet created' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${h.note}</div>` : ''}
+                ${h.note && h.note !== 'Manual update' && h.note !== 'Wallet created' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;padding-top:7px;border-top:1px solid ${isLight?'rgba(0,0,0,0.1)':'rgba(255,255,255,0.07)'}">${esc(h.note)}</div>` : ''}
                 <div style="display:flex;justify-content:flex-end;margin-top:6px">
                   <button onclick="deleteCashHistoryEntry('${entryId}','${date}',${idx})" style="background:none;border:none;color:rgba(239,68,68,0.35);cursor:pointer;font-size:11px;padding:2px 6px;border-radius:4px;transition:.2s" onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.1)'" onmouseout="this.style.color='rgba(239,68,68,0.35)';this.style.background='none'">✕ delete</button>
                 </div>
@@ -1275,7 +1261,7 @@ function renderCashTracker() {
               <div onclick="bankTrackerCash='${a.id}';renderBankTracker()" style="flex-shrink:0;padding:10px 16px;border-radius:14px;background:${isActive?'rgba(245,158,11,0.2)':'rgba(255,255,255,0.06)'};border:1px solid ${isActive?'rgba(245,158,11,0.5)':'rgba(255,255,255,0.08)'};cursor:pointer;transition:.2s;min-width:120px">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
                   <span style="font-size:16px">💵</span>
-                  <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${a.name}</p>
+                  <p style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.5)">${esc(a.name)}</p>
                 </div>
                 <p style="font-size:18px;font-weight:900;color:#fff">${fmt(a.balance||0)}</p>
                 <p style="font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px">Updated ${lastDate}</p>
@@ -1321,7 +1307,7 @@ function renderCashTracker() {
             <p style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase">Quick Log</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               ${accounts.map(a=>`
-                <button onclick="openQuickCashModal('${a.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#f59e0b;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(245,158,11,0.18)'" onmouseout="this.style.background='rgba(245,158,11,0.08)'">💵 ${a.name}</button>`).join('')}
+                <button onclick="openQuickCashModal('${a.id}')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#f59e0b;font-size:12px;font-weight:600;cursor:pointer;transition:.2s" onmouseover="this.style.background='rgba(245,158,11,0.18)'" onmouseout="this.style.background='rgba(245,158,11,0.08)'">💵 ${esc(a.name)}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -1427,7 +1413,7 @@ function openQuickCashModal(preSelectedId) {
   if (!accounts.length) { toast('Add a cash wallet first in Finance', 'error'); return; }
 
   const opts = accounts.map(a =>
-    `<option value="${a.id}" ${preSelectedId === a.id ? 'selected' : ''}>💵 ${a.name} — ${fmt(a.balance||0)}</option>`
+    `<option value="${a.id}" ${preSelectedId === a.id ? 'selected' : ''}>💵 ${esc(a.name)} — ${fmt(a.balance||0)}</option>`
   ).join('');
 
   const todayStr = today();
@@ -1533,7 +1519,7 @@ function openBalanceImport(mode) {
   _balImport = { mode, targetId: items[0].id, results: [] };
 
   const opts = items.map(it =>
-    `<option value="${it.id}">${isBank ? (it.icon||'🏦') : '💳'} ${it.bankName} — ${isBank ? fmt(it.balance||0) : 'out '+fmt(it.outstanding||0)}</option>`
+    `<option value="${it.id}">${isBank ? (it.icon||'🏦') : '💳'} ${esc(it.bankName)} — ${isBank ? fmt(it.balance||0) : 'out '+fmt(it.outstanding||0)}</option>`
   ).join('');
 
   const targetLabel = isBank ? 'Bank Account' : 'Credit Card';

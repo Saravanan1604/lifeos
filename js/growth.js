@@ -39,7 +39,7 @@ function renderJournal() {
           </div>
         </div>
         <div class="form-group" style="margin-top:14px"><label class="form-label">Journal Entry</label>
-          <textarea id="j-note" class="form-input" placeholder="Write your thoughts, wins, or what's on your mind..." style="min-height:110px">${editEntry?.note||''}</textarea>
+          <textarea id="j-note" class="form-input" placeholder="Write your thoughts, wins, or what's on your mind..." style="min-height:110px">${esc(editEntry?.note)}</textarea>
         </div>
         <div style="display:flex;gap:10px;margin-top:14px">
           <button class="btn-primary" onclick="saveJournalEntry()">💾 Save Entry</button>
@@ -72,8 +72,8 @@ function renderJournal() {
                   style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:#ef4444;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px">✕</button>
               </div>
             </div>
-            ${e.tags?.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${e.tags.map(t=>`<span class="tag tag-purple" style="font-size:11px">${t}</span>`).join('')}</div>`:''}
-            ${e.note?`<p style="font-size:13px;color:var(--text2);line-height:1.6">${e.note}</p>`:''}
+            ${e.tags?.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${e.tags.map(t=>`<span class="tag tag-purple" style="font-size:11px">${esc(t)}</span>`).join('')}</div>`:''}
+            ${e.note?`<p style="font-size:13px;color:var(--text2);line-height:1.6">${esc(e.note)}</p>`:''}
           </div>`).join('')}
       </div>`:''}
     </div>`;
@@ -149,7 +149,7 @@ function renderCareer(){
             ${skills.map(sk=>`
               <div class="skill-badge" style="position:relative">
                 <span>${sk.category==='Tech'?'💻':sk.category==='Business'?'📊':sk.category==='Creative'?'🎨':'🧠'}</span>
-                <span>${sk.name}</span>
+                <span>${esc(sk.name)}</span>
                 <span class="skill-stars">${'★'.repeat(sk.proficiency)}${'☆'.repeat(5-sk.proficiency)}</span>
                 <button onclick="deleteSkill('${sk.id}')" style="background:none;border:none;color:rgba(239,68,68,0.6);cursor:pointer;font-size:12px;margin-left:4px">✕</button>
               </div>`).join('')}
@@ -167,7 +167,7 @@ function renderCareer(){
           :jobs.map(j=>{
             const stColors={Applied:'tag-blue',Interview:'tag-gold',Offer:'tag-green',Rejected:'tag-red'};
             return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.04)">
-              <div><p style="font-weight:600;font-size:14px">${j.role}</p><p style="font-size:12px;color:rgba(241,245,249,0.5)">${j.company} · ${fmtDate(j.date)}</p></div>
+              <div><p style="font-weight:600;font-size:14px">${esc(j.role)}</p><p style="font-size:12px;color:rgba(241,245,249,0.5)">${esc(j.company)} · ${fmtDate(j.date)}</p></div>
               <div style="display:flex;align-items:center;gap:8px">
                 <span class="tag ${stColors[j.status]||'tag-blue'}">${j.status}</span>
                 <button class="btn-icon btn-sm" onclick="deleteJob('${j.id}')" style="color:#ef4444;border-color:rgba(239,68,68,0.3)">✕</button>

@@ -278,8 +278,8 @@ function renderHeatmap() {
                   <div style="display:flex;align-items:center;gap:12px">
                     <div class="tx-ic" style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${(typeof catColor==='function'?catColor(tx.category):'#6366f1')}26;border:1px solid ${(typeof catColor==='function'?catColor(tx.category):'#6366f1')}55;color:${(typeof catColor==='function'?catColor(tx.category):'#6366f1')};font-size:18px;flex-shrink:0">${typeof catIconHtml==='function'?catIconHtml(tx.category):(tx.icon||'')}</div>
                     <div>
-                      <p style="font-size:1.25rem;font-weight:600;margin:0;color:var(--text);">${tx.description||tx.category}</p>
-                      <p style="font-size:1.1rem;color:var(--text3);margin:2px 0 0;">${tx.category} · ${tx.account || ''}</p>
+                      <p style="font-size:1.25rem;font-weight:600;margin:0;color:var(--text);">${esc(tx.description||tx.category)}</p>
+                      <p style="font-size:1.1rem;color:var(--text3);margin:2px 0 0;">${esc(tx.category)} · ${esc(tx.account)}</p>
                     </div>
                   </div>
                   <span style="font-weight:700;font-size:1.3rem;color:${tx.type==='income'?'#00c9a7':'#ef4444'}">${tx.type==='income'?'+':'-'}${fmt(tx.amount)}</span>

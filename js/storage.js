@@ -1,6 +1,6 @@
 // ===== APP VERSION =====
 const APP_VERSION = '1.0.0';
-const APP_BUILD = 751;
+const APP_BUILD = 752;
 
 // ===== STORAGE UTILITIES =====
 // ===== DEMO MODE =====
@@ -70,25 +70,27 @@ const stateHistory = []; // Keeps last 5 states for undo
 
 let _skipHistory = false;   // set by undo/redo so they don't re-push onto the undo stack
 
-// Old log entries were saved without an id. Give them one that is the SAME on
-// every device (built from their content), so the cloud copy and the local
-// copy of the same entry merge into one instead of duplicating.
+// Items without an id (old log entries, chat messages, templates…) get one that is
+// the SAME on every device (built from their content), so the cloud copy and the
+// local copy of the same entry merge into one instead of duplicating. Without an id
+// the merge dropped them.
 function _ensureLogIds(arr) {
   if (!Array.isArray(arr)) return;
   arr.forEach(x => {
     if (!x || typeof x !== 'object' || x.id) return;
-    if (!x.date || !(x.accountId || x.cardId || x.fromId) || (x.balance == null && x.outstanding == null && x.amount == null)) return;   // log-shaped only
-    const key = [x.accountId || x.cardId || x.fromId || '', x.toId || '', x.date || '', x.createdAt || '', x.balance != null ? x.balance : (x.outstanding != null ? x.outstanding : x.amount), x.note || ''].join('|');
+    const log = x.date && (x.accountId || x.cardId || x.fromId) && (x.balance != null || x.outstanding != null || x.amount != null);
+    if (!log && x.date && x.value != null) { x.id = 'nw' + x.date; return; }   // net worth: one per day
+    const key = !log ? JSON.stringify({ ...x, _u: undefined }) : [x.accountId || x.cardId || x.fromId || '', x.toId || '', x.date || '', x.createdAt || '', x.balance != null ? x.balance : (x.outstanding != null ? x.outstanding : x.amount), x.note || ''].join('|');
     let h = 5381; for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
-    x.id = 'lg' + h.toString(36) + key.length.toString(36);
+    x.id = (log ? 'lg' : 'it') + h.toString(36) + key.length.toString(36);
   });
 }
 function saveState() {
   const lastSavedStr = localStorage.getItem(DB.KEY);
   const now = Date.now();
-  // Every log entry needs an id: the sync merge drops local items without one,
+  // Every item needs an id: the sync merge drops local items without one,
   // which silently lost some balance updates (and then the balance itself).
-  ['bankBalanceHistory', 'creditCardHistory', 'cashBalanceHistory', 'bankTransfers'].forEach(k => _ensureLogIds(STATE[k]));
+  LIVE_SYNC_KEYS.forEach(k => _ensureLogIds(STATE[k]));
 
   if (lastSavedStr) {
     try {
@@ -110,7 +112,8 @@ function saveState() {
           // always won, so an edit made while the server was asleep got
           // silently reverted on the next pull).
           const old = prevById.get(item.id);
-          if (!old || JSON.stringify(old) !== JSON.stringify(item)) item._u = now;
+          // (What the app adds or moves by itself brings its own early stamp: see _autoStep.)
+          if (!old || JSON.stringify(old) !== JSON.stringify(item)) item._u = item._auto && item._auto !== (old && old._auto) ? item._auto : now;
           // Undo of a delete → lift the tombstone so the item isn't eaten again.
           if (tombId.has(item.id)) { resurrected.add(item.id); item._u = now; }
         });
@@ -126,6 +129,10 @@ function saveState() {
       // Prune tombstones older than 60 days (longer than any realistic offline gap)
       const cutoff = now - 60 * 24 * 60 * 60 * 1000;
       STATE.deletedIds = STATE.deletedIds.filter(d => d.at >= cutoff);
+      // The same edit stamp for single values (limits, habit amounts, category rules…)
+      const was = _syncValues(prev), is = _syncValues(STATE), at = STATE.valueEdits = STATE.valueEdits || {};
+      new Set([...was.keys(), ...is.keys()]).forEach(p => { if (JSON.stringify(was.get(p)) !== JSON.stringify(is.get(p))) at[p] = now; });
+      Object.keys(at).forEach(p => { if (at[p] < cutoff) delete at[p]; });
     } catch {}
   }
 
@@ -255,10 +262,31 @@ const LIVE_SYNC_KEYS = [
   'habitCompletions', 'healthEntries', 'tasks', 'budgets',
   'jobApplications', 'emotionEntries', 'skills', 'chatHistory',
   'customAssetTypes', 'customLoanTypes', 'xp', 'level', 'streak',
-  'unlockedAchievements', 'deletedIds', 'categoryRules', 'notes',
-  'recurring', 'customCategories', 'customPages', 'customPageLayouts',
-  'purchases', 'tagBudgets', 'splits', 'dismissedSubs', 'alertState'
+  'unlockedAchievements', 'deletedIds', 'notes',
+  'recurring', 'customCategories', 'customPages',
+  'purchases', 'splits', 'dismissedSubs', 'txTemplates', 'netWorthHistory', 'celebratedGoals', 'feedbackLog', 'recurringTx'
 ];
+// Build 753: data that is not a list of items. Each value syncs on its own and the
+// newest edit wins (STATE.valueEdits). The number says how many levels deep the values are.
+const LIVE_SYNC_MAPS = { habitLogs: 2, alertState: 2, categoryRules: 1, tagBudgets: 1, customPageLayouts: 1, settings: 1 };
+// Settings about you and your money. The look (theme, text size, motion…) stays per device.
+const SYNC_SETTINGS = ['name', 'currency', 'defaultAccount', 'carryForward', 'carryFrom', 'dailyCap', 'groceryWeek', 'trackEatOut', 'lowBalance', 'smart', 'mrPins', 'dcIgnore', 'typeCheckIgnore'];
+const _SV = '\u001f';   // between the parts of a path: 'habitLogs␟habit␟day'
+function _syncValues(st) {
+  const out = new Map();
+  const walk = (o, path, deep) => Object.keys(o || {}).forEach(k => {
+    const v = o[k];
+    if (deep > 1 && v && typeof v === 'object' && !Array.isArray(v)) walk(v, path + _SV + k, deep - 1);
+    else if (path !== 'settings' || SYNC_SETTINGS.includes(k)) out.set(path + _SV + k, v);
+  });
+  Object.keys(LIVE_SYNC_MAPS).forEach(k => walk(st[k], k, LIVE_SYNC_MAPS[k]));
+  return out;
+}
+function _setSyncValue(path, v) {
+  const parts = path.split(_SV), last = parts.pop();
+  const o = parts.reduce((a, k) => (a[k] = a[k] || {}), STATE);
+  if (v === undefined) delete o[last]; else o[last] = v;
+}
 
 let _syncTimer     = null;
 let _syncBusy      = false;
@@ -352,6 +380,7 @@ function _mergeById(local, cloud, delMap) {
   const c = (Array.isArray(cloud) ? cloud : []).filter(x => !_isDeleted(x, delMap));
   if (!c.length) return l;
   if (!l.length) return c;
+  if (typeof c[0] !== 'object') return [...new Set([...c, ...l])];   // plain names (achievements): keep both
   const localMap = new Map(l.filter(x => x && x.id).map(x => [x.id, x]));
   const cloudIds = new Set();
   const out = c.map(x => {
@@ -364,6 +393,13 @@ function _mergeById(local, cloud, delMap) {
   return out;
 }
 
+// Sign-in: start from this device's data (its look wins), then merge the cloud copy in.
+function _adoptCloud(cloud, local) {
+  const fresh = DB.defaults().settings, own = { ...local.settings };
+  SYNC_SETTINGS.forEach(k => { if (own[k] === fresh[k]) delete own[k]; });   // a new device still has the name "User"
+  STATE = { ...DB.defaults(), ...cloud, ...local, settings: { ...fresh, ...cloud.settings, ...own }, valueEdits: { ...local.valueEdits } };
+  _mergeCloudIntoState(cloud);
+}
 // Merge a cloud state object into STATE. Returns { changed, needPush }.
 function _mergeCloudIntoState(cloudState) {
   if (isDemoMode()) return { changed: false, needPush: false };
@@ -385,20 +421,26 @@ function _mergeCloudIntoState(cloudState) {
       const mStr = JSON.stringify(merged);
       if (mStr !== JSON.stringify(local || [])) { STATE[k] = merged; changed = true; }
       if (mStr !== JSON.stringify(cloud || [])) needPush = true;
-    } else if (cloud && typeof cloud === 'object') {
-      // Plain objects (categoryRules, customPageLayouts): key-union, local wins on clash
-      const merged = Object.assign({}, cloud, (local && typeof local === 'object') ? local : {});
-      const mStr = JSON.stringify(merged);
-      if (mStr !== JSON.stringify(local || {})) { STATE[k] = merged; changed = true; }
-      if (mStr !== JSON.stringify(cloud)) needPush = true;
-    } else if (local && typeof local === 'object') {
-      needPush = true;
     } else if (typeof cloud === 'number' || typeof local === 'number') {
       const c = +cloud || 0, l = +local || 0;
       if (c > l) { STATE[k] = c; changed = true; }
       else if (l > c) needPush = true;
     }
   });
+  if (STATE.netWorthHistory) STATE.netWorthHistory.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  // Single values: the newer edit wins. Never edited since build 753 → keep what this device has.
+  const mine = _syncValues(STATE), theirs = _syncValues(cloudState), at = STATE.valueEdits = STATE.valueEdits || {}, cAt = cloudState.valueEdits || {};
+  const habits = new Set((STATE.habits || []).map(h => h.id));
+  new Set([...mine.keys(), ...theirs.keys(), ...Object.keys(cAt)]).forEach(p => {
+    const parts = p.split(_SV); if (parts[0] === 'habitLogs' && !habits.has(parts[1])) return;   // habit was deleted
+    const m = mine.get(p), t = theirs.get(p), same = JSON.stringify(m) === JSON.stringify(t), a = at[p] || 0, b = cAt[p] || 0;
+    if (b > a || (a === b && m === undefined)) { if (!same) { _setSyncValue(p, t); changed = true; } if (b) at[p] = b; }
+    else if (!same && (a > b || t === undefined)) needPush = true;
+  });
+
+  // Both devices may have added entries to one account: work its balance out again
+  if (changed && _acctRecalcAll().length) needPush = true;
   return { changed, needPush };
 }
 
@@ -547,7 +589,8 @@ async function _pushToCloud() {
 }
 
 // Start polling + visibility-based sync
-function startLiveSync() {
+// Returns a promise that ends when the first pull is done (or failed).
+async function startLiveSync() {
   const token = localStorage.getItem('lifeos_token');
   if (!token || !STATE.user || STATE.user.offline) { setSyncDot('offline'); return; }
 
@@ -556,7 +599,7 @@ function startLiveSync() {
   _authWarned = false;
   // Pull immediately so laptop/desktop sees mobile changes right on open.
   // pullFromCloud also pushes anything left unsent from last session.
-  pullFromCloud();
+  const first = pullFromCloud();
 
   // Poll for cross-device sync — but ONLY while the app is actually visible,
   // and at a relaxed interval. The old 3s poll downloaded the entire STATE
@@ -591,4 +634,5 @@ function startLiveSync() {
       if (document.hidden && _isDirty() && _canSync()) { clearTimeout(_pushTimer); _pushToCloud(); }
     });
   }
+  return first;
 }

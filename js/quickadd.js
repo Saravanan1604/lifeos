@@ -43,8 +43,8 @@ function _qaPreview() {
   const acct = r.source && typeof _sourceLabel === 'function' ? _sourceLabel(r.source).replace(/^\S+\s/, '') : 'No account';
   box.dataset.ok = '1';
   box.innerHTML = `<span class="qa-amt ${r.type}">${r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</span>
-    <span class="qa-chip"><i style="background:${catColor(r.category)}"></i>${r.category}</span>
-    ${r.note ? `<span class="qa-chip">${r.note.replace(/</g, '&lt;')}</span>` : ''}
+    <span class="qa-chip"><i style="background:${catColor(r.category)}"></i>${esc(r.category)}</span>
+    ${r.note ? `<span class="qa-chip">${esc(r.note)}</span>` : ''}
     <span class="qa-chip">${acct}</span>${r.date !== Money.ymd(new Date()) ? '<span class="qa-chip">Yesterday</span>' : ''}
     ${r.learned ? '<span class="qa-learn">from your history</span>' : ''}`;
 }

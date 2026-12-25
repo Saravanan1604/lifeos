@@ -337,7 +337,7 @@ function renderSettings() {
         </div>
         <div class="glass-card" style="padding:22px">
           <p class="section-title" style="margin-bottom:16px">👤 Profile</p>
-          <div class="form-group"><label class="form-label">Display Name</label><input type="text" id="s-name" class="form-input" value="${STATE.settings?.name||''}"/></div>
+          <div class="form-group"><label class="form-label">Display Name</label><input type="text" id="s-name" class="form-input" value="${esc(STATE.settings?.name)}"/></div>
           <div class="form-group" style="margin-top:12px"><label class="form-label">Currency Symbol</label>
             <select id="s-currency" class="form-input">
               <option value="₹" ${STATE.settings?.currency==='₹'?'selected':''}>₹ Indian Rupee</option>
@@ -833,7 +833,7 @@ function _mrEmit(title, html) {
     const useWealth = wealthCard && getComputedStyle(wealthCard).display !== 'none';
     const box = document.getElementById(useWealth ? 'mr-wealth-detail' : 'mr-flow-detail');
     if (box) {
-      box.innerHTML = `<div class="mr-inline-head"><span class="mr-inline-title">${title}</span>`
+      box.innerHTML = `<div class="mr-inline-head"><span class="mr-inline-title">${esc(title)}</span>`
         + `<button class="mr-inline-x" onclick="_mrCloseDetail()" aria-label="Close">✕</button></div>`
         + `<div class="mr-inline-body">${html}</div>`;
       box.style.display = 'block';
@@ -896,7 +896,7 @@ function mrShowNode(name) {
     const bySrc = {}; let total = 0;
     txs.forEach(t => { if (t.type === 'income') { const k = t.category || 'Other'; bySrc[k] = (bySrc[k] || 0) + (+t.amount || 0); total += (+t.amount || 0); } });
     const rows = Object.entries(bySrc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `
-      <div onclick="mrShowNode('${String(k).replace(/'/g, "\\'")}')" style="display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--glass-border);cursor:pointer">
+      <div onclick="mrShowNode('${escJs(k)}')" style="display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--glass-border);cursor:pointer">
         <span style="font-weight:600;font-size:14px">${esc(k)}</span><b style="color:#10b981;white-space:nowrap">${fmt(v)}</b></div>`).join('');
     listCard(rows, '💰 Total Income — ' + Object.keys(bySrc).length + ' source(s)', 'All income', total, '#10b981');
     return;
@@ -917,7 +917,7 @@ function mrShowNode(name) {
         <p style="font-size:12px;color:var(--text3)">${fmtDate(t.date)}${t.source ? ' · ' + esc(typeof _sourceLabel === 'function' ? _sourceLabel(t.source) : t.source) : ''}</p></div>
       <b style="color:${t.type === 'income' ? '#10b981' : '#ef4444'};white-space:nowrap;flex-shrink:0">${t.type === 'income' ? '' : '-'}${fmt(t.amount)}</b>
     </div>`).join('') : '<p style="color:var(--text3);padding:14px 0">No transactions in this period.</p>';
-  const safe = String(name).replace(/'/g, "\\'");
+  const safe = escJs(name);
   _mrEmit(`${name} — ${matched.length} entr${matched.length === 1 ? 'y' : 'ies'}`, `<div class="mr-pop">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--glass);margin-bottom:8px">
       <span style="font-weight:700">Total</span>
@@ -1139,7 +1139,7 @@ function renderMoneyRules() {
         </div>
         <p id="mr-flow-fallback" style="display:none;font-size:13px;color:var(--text3);text-align:center;padding:20px">Money-flow chart needs an internet connection the first time. Reopen online to load it.</p>
         <div class="mr-chips" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:7px">
-          ${[...Object.keys(flow.incBy), ...Object.keys(flow.expBy)].filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<button onclick="mrShowNode('${esc(k).replace(/'/g,"\\'")}')" style="font-size:12px;font-weight:600;padding:6px 11px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-border);color:var(--text2);cursor:pointer">${esc(k)}</button>`).join('')}
+          ${[...Object.keys(flow.incBy), ...Object.keys(flow.expBy)].filter((v,i,a)=>a.indexOf(v)===i).map(k=>`<button onclick="mrShowNode('${escJs(k)}')" style="font-size:12px;font-weight:600;padding:6px 11px;border-radius:16px;background:var(--glass);border:1px solid var(--glass-border);color:var(--text2);cursor:pointer">${esc(k)}</button>`).join('')}
           ${(pExp>pInc?['From Savings / Debt']:['Savings']).concat(window.__IS_APP?[]:['Bank','Cash','Investments','Debt','Net Worth']).map(n=>{const neg=n==='From Savings / Debt';return `<button onclick="mrShowNode('${n}')" style="font-size:12px;font-weight:600;padding:6px 11px;border-radius:16px;background:${neg?'rgba(239,68,68,0.12)':'rgba(16,185,129,0.12)'};border:1px solid ${neg?'rgba(239,68,68,0.3)':'rgba(16,185,129,0.3)'};color:${neg?'#ef4444':'#10b981'};cursor:pointer">${n}</button>`;}).join('')}
         </div>
       </div>

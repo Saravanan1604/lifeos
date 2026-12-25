@@ -23,9 +23,9 @@ function openBudgetSuggest() {
   const tot = s.reduce((a, x) => a + x.limit, 0);
   openModal('Suggested budgets', `<div class="bs">
     <p class="bs-lead">Based on your last 3 months. Each limit is your average plus a little room. Untick any you don't want, or change the amount.</p>
-    ${s.map((x, i) => `<label class="bs-row"><input type="checkbox" class="bs-cb" data-c="${x.c.replace(/"/g, '&quot;')}" checked/>
+    ${s.map((x, i) => `<label class="bs-row"><input type="checkbox" class="bs-cb" data-c="${esc(x.c)}" checked/>
       <span class="bs-ic" style="--c:${catColor(x.c)}">${typeof catIconHtml === 'function' ? catIconHtml(x.c) : ''}</span>
-      <span class="bs-m"><b>${x.c}</b><small>avg ${fmt(Math.round(x.avg))}/month · highest ${fmt(Math.round(x.max))}</small></span>
+      <span class="bs-m"><b>${esc(x.c)}</b><small>avg ${fmt(Math.round(x.avg))}/month · highest ${fmt(Math.round(x.max))}</small></span>
       <span class="bs-amt">₹<input type="number" inputmode="numeric" id="bs-v-${i}" value="${x.limit}"/></span></label>`).join('')}
     <p class="bs-tot">Total for these: <b>${fmt(tot)}</b> a month</p>
     <div class="modal-actions"><button class="btn-secondary" onclick="closeModal()">Not now</button><button class="btn-primary" onclick="applyBudgetSuggest()">Add budgets</button></div>
@@ -46,6 +46,6 @@ function applyBudgetSuggest() {
 }
 function budgetSuggestBanner() {
   try { const s = budgetSuggestions(); if (!s.length) return '';
-    return `<button class="bs-banner" onclick="openBudgetSuggest()"><span><i data-lucide="wand-sparkles"></i></span><div><b>Suggested budgets for ${s.length} categor${s.length === 1 ? 'y' : 'ies'}</b><small>Based on what you usually spend — ${s.slice(0, 3).map(x => x.c).join(', ')}</small></div><i data-lucide="chevron-right"></i></button>`;
+    return `<button class="bs-banner" onclick="openBudgetSuggest()"><span><i data-lucide="wand-sparkles"></i></span><div><b>Suggested budgets for ${s.length} categor${s.length === 1 ? 'y' : 'ies'}</b><small>Based on what you usually spend — ${s.slice(0, 3).map(x => esc(x.c)).join(', ')}</small></div><i data-lucide="chevron-right"></i></button>`;
   } catch (_) { return ''; }
 }

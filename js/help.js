@@ -201,7 +201,7 @@ function renderHelp() {
           ${[...(STATE.feedbackLog||[])].reverse().slice(0,3).map(fb=>`
             <div style="padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.03);margin-bottom:6px">
               <p style="font-size:11px;font-weight:600;color:var(--text2)">${fb.type}</p>
-              <p style="font-size:11px;color:var(--text3)">${fb.msg}</p>
+              <p style="font-size:11px;color:var(--text3)">${esc(fb.msg)}</p>
               <p style="font-size:10px;color:rgba(255,255,255,0.2);margin-top:3px">${new Date(fb.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</p>
             </div>`).join('')}
         </div>` : ''}

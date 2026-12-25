@@ -5,7 +5,7 @@ const NOTE_COLOR_KEYS = ['default', 'red', 'orange', 'yellow', 'green', 'teal', 
 let _noteColor = 'default';
 
 function _noteEsc(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc(s);
 }
 
 function renderNotes() {

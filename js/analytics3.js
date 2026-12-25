@@ -54,7 +54,7 @@ function renderAnalyticsApp() {
   const byCat = Money.byCategory(tx, 'spend'), pByCat = Money.byCategory(ptx, 'spend');
   const bud = (STATE.budgets || []).map(b => { const lim = (typeof _budgetLimitMonthly === 'function' ? _budgetLimitMonthly(b) : +b.amount || 0) * fac; const sp = byCat[b.category] || 0; return { c: b.category, lim, sp, pct: lim > 0 ? sp / lim * 100 : 0 }; }).filter(b => b.lim > 0).sort((a, b) => b.pct - a.pct);
   const over = bud.filter(b => b.pct >= 100).length;
-  const budRow = b => { const t = b.pct >= 100 ? 'exp' : b.pct >= 80 ? 'warn' : 'inc', q = b.c.replace(/'/g, "\\'");
+  const budRow = b => { const t = b.pct >= 100 ? 'exp' : b.pct >= 80 ? 'warn' : 'inc', q = escJs(b.c);
     return `<button class="anx-bud" onclick="openCategoryDetail('${q}')"><span class="anx-bud-h"><b>${E(b.c)}</b><small class="${t}">${b.pct >= 100 ? S(b.sp - b.lim) + ' over' : S(b.lim - b.sp) + ' left'}</small></span>
       <span class="anx-bud-bar"><i class="${t}" style="width:${Math.min(100, b.pct)}%"></i></span><span class="anx-bud-f"><span>${fmt(Math.round(b.sp))} of ${fmt(Math.round(b.lim))}</span><span>${Math.round(b.pct)}%</span></span></button>`; };
   const budShown = window.__anxBudAll ? bud : bud.slice(0, 5);
@@ -64,7 +64,7 @@ function renderAnalyticsApp() {
   const top = ent.slice(0, 6), rest = ent.slice(6).reduce((s, e) => s + e[1], 0); if (rest > 0) top.push(['Other', rest]);
   const cols = top.map(([cn], i) => (typeof catColor === 'function' && cn !== 'Other' ? catColor(cn) : null) || _PK_COLS[i % _PK_COLS.length]);
   const subs = {}; top.forEach(([cn, v]) => { subs[cn] = `${exp > 0 ? Math.round(v / exp * 100) : 0}% of spending`; });
-  const catRow = ([cn, v], i) => { const pv = pByCat[cn] || 0, d = v - pv, q = cn.replace(/'/g, "\\'");
+  const catRow = ([cn, v], i) => { const pv = pByCat[cn] || 0, d = v - pv, q = escJs(cn);
     return `<button class="anx-cat" onclick="${cn === 'Other' && i >= 6 ? '' : `openCategoryDetail('${q}')`}"><span class="anx-dot" style="background:${cols[i]}"></span><span class="anx-cm"><b>${E(cn)}</b><small>${exp > 0 ? Math.round(v / exp * 100) : 0}%${pv > 0 && Math.round(d) !== 0 ? ` · <span class="${d > 0 ? 'exp' : 'inc'}">${d > 0 ? '+' : '−'}${S(Math.abs(d))}</span> vs ${vsWord}` : ''}</small></span><b>${fmt(Math.round(v))}</b></button>`; };
 
   // habits

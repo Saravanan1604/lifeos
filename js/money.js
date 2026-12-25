@@ -66,8 +66,8 @@ function openDataCheck() {
   if (!gs.length) { if (typeof toast === 'function') toast('All entries look right — nothing to fix', 'success'); return; }
   const row = g => `<div class="dc-row" data-key="${g.key.replace(/"/g, '&quot;')}">
       <span class="dc-ic" style="--c:${typeof catColor === 'function' ? catColor(g.category) : '#8B5CF6'}">${typeof catIconHtml === 'function' ? catIconHtml(g.category) : ''}</span>
-      <div class="dc-m"><b>${g.category}</b><small>${g.ids.length} ${g.ids.length === 1 ? 'entry' : 'entries'} saved as <em>${g.have}</em> · ${fmt(Math.round(g.total))}</small></div>
-      <div class="dc-btns"><button class="p" onclick="dataCheckFix('${g.key.replace(/'/g, "\\'")}')">Make ${g.want}</button><button onclick="dataCheckKeep('${g.key.replace(/'/g, "\\'")}')">Keep</button></div>
+      <div class="dc-m"><b>${esc(g.category)}</b><small>${g.ids.length} ${g.ids.length === 1 ? 'entry' : 'entries'} saved as <em>${g.have}</em> · ${fmt(Math.round(g.total))}</small></div>
+      <div class="dc-btns"><button class="p" onclick="dataCheckFix('${escJs(g.key)}')">Make ${g.want}</button><button onclick="dataCheckKeep('${escJs(g.key)}')">Keep</button></div>
     </div>`;
   openModal('Check your entries', `<div class="dc">
     <p class="dc-lead">These categories are normally <b>${'income'}</b> or <b>${'expense'}</b>, but some entries were saved the other way. That makes spending and income totals wrong. Fix them, or keep them if they're really correct.</p>

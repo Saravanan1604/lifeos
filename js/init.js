@@ -201,12 +201,7 @@ async function tryAutoRestore(token) {
       const data = await res.json();
       if (data.state && Object.keys(data.state).length > 0) {
         // Merge every synced key, newest edit wins (see storage.js)
-        STATE = { ...DB.defaults(), ...data.state, ...localState };
-        _mergeCloudIntoState(data.state);
-        const cloud = data.state;
-
-        // Prefer local settings (theme, currency, name) if they exist
-        if (localState.settings) STATE.settings = { ...cloud.settings, ...localState.settings };
+        _adoptCloud(data.state, localState);
 
         if (!STATE.user && data.user) STATE.user = data.user;
         // Clear any stale offline flag so live sync re-enables

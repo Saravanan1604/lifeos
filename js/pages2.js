@@ -6,7 +6,7 @@
 // ============================================================
 const _pk = {
   e: s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-  q: s => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'),
+  q: s => escJs(s),
   head(o) { // { title, sub, back, action:{label, on, ic} }
     return `<div class="pk-head">
       ${o.back ? `<button class="pk-back" onclick="${o.back}" aria-label="Back"><i data-lucide="arrow-left"></i></button>` : ''}
@@ -91,6 +91,7 @@ function renderRecurringApp() {
   const net = incM - expM;
   const due = rec.filter(r => on(r) && (r.nextDate || '') && r.nextDate <= todayS);
   const next = rec.filter(r => on(r) && r.nextDate > todayS).sort((a, b) => a.nextDate.localeCompare(b.nextDate))[0];
+  const slipped = dataCheckItems().filter(i => i.key.startsWith('rep:')).length;
   const cI = typeof catIconHtml === 'function' ? catIconHtml : () => '';
   const row = r => {
     const isInc = r.type === 'income', live = on(r), isDue = live && r.nextDate && r.nextDate <= todayS;
@@ -110,6 +111,7 @@ function renderRecurringApp() {
       sub: next ? `Next: ${_pk.e(next.description || next.category)} · ${fmtDate(next.nextDate)}` : 'Only active items are counted',
       stats: [['Comes in', '+' + fmt(Math.round(incM))], ['Goes out', '−' + fmt(Math.round(expM))], ['Active', `${rec.filter(on).length}/${rec.length}`]] }) : ''}
     ${due.length ? `<button class="pk-cta" onclick="if(typeof processRecurring==='function'){processRecurring();}navigate('recurring',true);"><i data-lucide="alarm-clock"></i> Post ${due.length} due ${due.length === 1 ? 'entry' : 'entries'} now</button>` : ''}
+    ${slipped ? `<button class="pk-cta" onclick="navigate('data-check')"><i data-lucide="calendar-clock"></i> ${slipped} repeat ${slipped === 1 ? 'date' : 'dates'} slipped · Fix</button>` : ''}
     ${rec.length ? list('Income', inc, incM, 'inc') + list('Expenses', exp, expM, 'exp')
       : _pk.empty({ ic: 'repeat', t: 'Nothing repeating yet', s: 'Add an expense or income and set <b>Repeat</b> to Monthly (or any schedule). It will be posted automatically on its date.', btns: [['Add a recurring entry', "openAddTxModal('expense')", 1]] })}
     ${rec.length ? '<p class="pk-foot">Monthly figures convert weekly / yearly items to a per-month amount. Toggle off to pause.</p>' : ''}

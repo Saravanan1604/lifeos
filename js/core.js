@@ -111,7 +111,8 @@ function toast(msg, type = 'info') {
   const t = document.createElement('div');
   const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '⚠️' };
   t.className = `toast toast-${type}`;
-  t.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${msg}</span>`;
+  t.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span></span>`;
+  t.lastElementChild.textContent = msg;
   c.appendChild(t);
   setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(20px)'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 300); }, 3000);
 }
@@ -311,7 +312,7 @@ function openModal(title, bodyHTML) {
   const isApp = window.__IS_APP || document.documentElement.classList.contains('is-app');
   if (isApp) {
     const iconName = _emojiToLucide(emoji || cleanTitle);
-    titleEl.innerHTML = `<span class="modal-title-icon"><i data-lucide="${iconName}"></i></span><span class="modal-title-text">${cleanTitle}</span>`;
+    titleEl.innerHTML = `<span class="modal-title-icon"><i data-lucide="${iconName}"></i></span><span class="modal-title-text">${esc(cleanTitle)}</span>`;
     
     // Apply accent dynamic colors to the icon container
     const themeColor = _modalThemeColor(title);
@@ -497,9 +498,7 @@ async function handleLogin() {
     if (data.state && Object.keys(data.state).length > 0) {
       // Merge EVERY synced key (notes, categories, cards, rules… not just a
       // hand-picked few) with newest-edit-wins, then push the union back.
-      STATE = { ...DB.defaults(), ...data.state, ...localState };
-      _mergeCloudIntoState(data.state);
-      if (localState.settings) STATE.settings = { ...data.state.settings, ...localState.settings };
+      _adoptCloud(data.state, localState);
     } else {
       // Cloud has no data — keep all local data, just update user
       STATE = { ...localState, user: data.user || localState.user };
@@ -601,9 +600,7 @@ async function handleGoogleSignIn(response) {
     if (data && res.ok) {
       localStorage.setItem('lifeos_token', data.token);
       if (data.state && Object.keys(data.state).length > 0) {
-        STATE = { ...DB.defaults(), ...data.state, ...localState };
-        _mergeCloudIntoState(data.state);
-        if (localState.settings) STATE.settings = { ...data.state.settings, ...localState.settings };
+        _adoptCloud(data.state, localState);
       } else {
         STATE = { ...DB.defaults(), ...localState };
       }
@@ -644,9 +641,12 @@ function showApp() {
   document.getElementById('main-app').style.display = 'flex';
   updateSidebar();
   checkStreak();
-  if (typeof processRecurring === 'function') processRecurring();
   navigate(window.__IS_APP ? 'transactions' : 'dashboard');
-  if (typeof startLiveSync === 'function') startLiveSync();
+  // Get the other device's changes first (a paused bill, one already added there), then add due
+  // bills. A sleeping server can take a minute to answer, so wait 6 seconds at most.
+  Promise.race([startLiveSync(), new Promise(r => setTimeout(r, 6000))]).finally(() => {
+    if (processRecurring() && !document.getElementById('txpad') && !_modalOpen()) navigate(currentPage, true);
+  });
   if (typeof initPremiumFeatures === 'function') initPremiumFeatures();
   if (typeof initVoiceControl === 'function') initVoiceControl();
   if (typeof maybeShowOnboarding === 'function') setTimeout(maybeShowOnboarding, 300);
