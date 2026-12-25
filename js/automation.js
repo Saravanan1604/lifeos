@@ -129,20 +129,16 @@ function cashForecast(days) {
     let d = r.nextDate, g = 0;
     while (d && d <= endS && g < 400) { if (d >= todayS) add(d, (r.type === 'income' ? 1 : -1) * (+r.amount || 0), r.description || r.category); if (!r.frequency || typeof _advanceDate !== 'function') break; d = _advanceDate(d, r.frequency, r.day); g++; }
   });
-  // loan EMIs not already covered by a recurring rule of the same amount
-  (STATE.loans || []).forEach(l => {
-    const emi = +l.emi || 0; if (!(emi > 0)) return;
-    if (rec.some(r => r.type !== 'income' && Math.abs((+r.amount || 0) - emi) < 1)) return;
-    const st = l.startDate ? new Date(l.startDate + 'T00:00:00') : null;
-    const dom = st && !isNaN(st) ? Math.min(st.getDate(), 28) : 5;
-    for (let m = 0; m <= Math.ceil(days / 28) + 1; m++) { const d = new Date(t0.getFullYear(), t0.getMonth() + m, dom); const s = _ymdLocal(d); if (s >= todayS && s <= endS) add(s, -emi, (l.name || 'Loan') + ' EMI'); }
-  });
+  // what loans ask for (EMI or interest), if no recurring rule of the same amount covers it already
+  (STATE.loans || []).forEach(l => loanDues(l, todayS, endS).forEach(x => {
+    if (!rec.some(r => r.type !== 'income' && Math.abs((+r.amount || 0) - x.amount) < 1)) add(x.date, -x.amount, x.name);
+  }));
   // card dues: assume paid within the month
   const cardDue = (STATE.creditCards || []).reduce((s, c) => s + (+c.outstanding || 0), 0);
   // everyday spending = last 60 days expenses minus anything that looks recurring
   const from = new Date(t0); from.setDate(from.getDate() - 60);
   const recKeys = new Set(rec.map(r => _subKey(r.description || r.category)));
-  const daily = (STATE.transactions || []).filter(t => t.type !== 'income' && (t.date || '') >= _ymdLocal(from) && (t.date || '').slice(0, 10) < todayS && !t.recurringId && !recKeys.has(_subKey(t.description)) && !/^emi$/i.test(t.category || ''))
+  const daily = (STATE.transactions || []).filter(t => t.type !== 'income' && (t.date || '') >= _ymdLocal(from) && (t.date || '').slice(0, 10) < todayS && !t.recurringId && !recKeys.has(_subKey(t.description)) && !/^(emi|loans?|interest)$/i.test(t.category || ''))
     .reduce((s, t) => s + (+t.amount || 0), 0) / 60;
   const pts = []; let bal = start, low = { v: start, d: todayS };
   for (let i = 0; i <= days; i++) {

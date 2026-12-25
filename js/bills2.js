@@ -21,7 +21,7 @@
     const rec = STATE.recurring || [];
     const overdue = rec.filter(r => r.type !== 'income' && r.enabled !== false && r.nextDate && r.nextDate < todayS);
     const findRec = i => i.kind === 'recurring' ? (rec.find(r => (r.description || r.category) === i.name && r.nextDate === i.date) || rec.find(r => (r.description || r.category) === i.name && r.type !== 'income')) : null;
-    const findLoan = i => i.kind === 'emi' ? (STATE.loans || []).find(l => (l.name || l.type || 'Loan') + ' EMI' === i.name) : null;
+    const findLoan = i => i.kind === 'emi' ? (STATE.loans || []).find(l => l.id === i.loanId) : null;
     const col = (i, k) => (typeof catColor === 'function' && i.category ? catColor(i.category) : null) || _PK_COLS[k % _PK_COLS.length];
     const row = (i, k) => {
       const days = _upDays(i.date), r = findRec(i), l = findLoan(i);
@@ -54,7 +54,7 @@
       ${items.length ? `<div class="pk-card ub-strip-card"><div class="ldx-ct"><span>Next 30 days</span><span class="ldx-leg">${_upPick ? `<button class="ub-clr" onclick="upPickDay('${_upPick}')">Show all</button>` : 'tap a day'}</span></div><div class="ub-strip">${strip}</div></div>
       ${pickL ? `<div class="pk-sec"><span>${new Date(_upPick + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</span><b>${fmt(Math.round(sum(pickL)))}</b></div><div class="pk-list ub-list">${pickL.map(row).join('')}</div>`
         : grp('This week', thisW, 0) + grp('Rest of the 30 days', next30, thisW.length) + grp('Later', later, w30.length)}
-      <p class="pk-foot">From your repeating payments and loan EMIs (an EMI already set up as repeating is counted once). Tap a bill to change it.</p>`
+      <p class="pk-foot">From your repeating payments and your loans, EMI or interest (one that is already set up as repeating is counted once). Tap a bill to change it.</p>`
       : _pk.empty({ ic: 'calendar-clock', t: 'No bills coming up', s: 'Add an expense and set <b>Repeat</b> (rent, phone, subscriptions), or add a loan with an EMI — they show up here before they are due.', btns: [['Add a repeating bill', "openAddTxModal('expense')", 1]] })}
     </div>`;
     _pk.done(c);

@@ -30,6 +30,11 @@ function _renewalItems() {
     const label = i.type === 'Money Lent' ? 'Money to receive' : i.type === 'Real Estate' ? 'Expected sell' : 'Expected';
     items.push({ date: i.expectedDate, name: i.name || i.type || 'Asset', kind: label, icon: '💰', color: '#6366f1', open: `openAssetDetail('${i.id}')` });
   });
+  // Gold loans: the day the interest is due and the loan has to be renewed
+  (STATE.loans || []).forEach(l => {
+    const d = debtOf(l); if (!d.due || d.out <= 0.5) return;
+    items.push({ date: d.due.date, name: d.name, kind: `Pay ${fmt(Math.round(d.due.amount))} interest and renew`, icon: '🪙', color: '#f59e0b', open: `openLoanDetail('${l.id}')` });
+  });
   return items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

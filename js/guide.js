@@ -61,7 +61,7 @@ const GUIDE_TOPICS = [
   { ic: 'landmark', t: 'Assets, loans & debt-free date', k: 'assets loans net worth debt emi',
     b: ['Bottom bar → <b>Assets</b>. Your net worth = what you <b>own</b> − what you <b>owe</b>.',
         'Tap <b>You own</b> / <b>You owe</b> to switch lists. Add assets (gold, FD, plot, money lent) and loans with EMI.',
-        'On <b>You owe</b>, slide <b>"What if I pay extra?"</b> to see a new debt-free date and interest saved.'],
+        '<b>Menu → Debt-free plan</b> puts EMIs, gold loans and hand loans in one plan. Choose an extra amount and see the new date and the interest saved.'],
     go: "navigate('investments')" },
   { ic: 'wallet', t: 'Bank accounts, cash & cards', k: 'bank account balance card cash finance',
     b: ['Home → <b>In accounts</b> (or Menu → Finance).', 'Tap a bank\'s balance to update it; the ⋯ menu has edit, import, export, mark inactive and delete.',

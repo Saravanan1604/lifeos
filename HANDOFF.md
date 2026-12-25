@@ -3,7 +3,7 @@
 **Read this first in every new session.** It explains what the app is, where it
 runs, how to change it safely, how to check a change, and what is still open.
 
-*Last updated: build **756** · 25 Dec 2026.*
+*Last updated: build **757** · 25 Dec 2026.*
 
 Other docs:
 - `LIFEOS_APP_AND_DEPLOYMENT.md` — deploy details and the **build-by-build history table** (one row per build).
@@ -61,6 +61,7 @@ Other docs:
 | `js/transfers.js` | **Your own money moving is never an expense** (bank → bank, cash, credit card bill). `ownMove(text, type, opt)` decides; `addTransfer / dropTransfer / addTransfers` save (in `STATE.bankTransfers`, outside `STATE.transactions`); the add screen's Transfer tab; `openOwnFix()` moves old entries. What the user says about a name is kept in `STATE.ownNames`. |
 | `js/dupes.js` | **The same payment saved twice** (also with another name or a date up to 5 days apart). `_dpLook(a, b)` decides: 2 = the same, 1 = ask, null = two payments. `dupeAsk(tx, isNew, isOld)` for one typed entry; `dupeMatch(rows)` + `_impDupes(p)` for the import rows; `dupesFound()` / `openDupes()` for the saved list (Home card, Check my data). Answers live in `STATE.dupeNames` (synced). A new way to save entries must ask here first. The question `#dp-sheet` sits above every pop-up; only `#app-lock` is higher |
 | `js/select.js` | **Choose, swipe, sort and delete entries.** Hold a row or swipe right = select (`recStartSelect`, bar `#sel-bar`: Category · Account · Tag · Delete); swipe left = Category + Delete; on a PC the buttons show under the mouse. `delEntries(ids)` is the **only** way to delete entries: it gives the balance back, shows Undo and keeps them 30 days in "Recently deleted" (`STATE.trash`, synced, `openBin()`). "Fix" = `openFixCats()`: what is still in Other, grouped by name. Test: `tools/select-test.js` (real touches) |
+| `js/debtplan.js` | **The debt-free plan, for every kind of loan** (page `debt-plan`, app and PC). `debtOf(loan)` says what a loan asks for: `emi`, `month` (hand loan: interest every month), `end` (gold loan: interest once at the end of the term, then renewed) or `free`. `debtPlan(cfg)` works out when each loan is gone; every "Free by" date in the app comes from it, so never invent an EMI for a loan that has none. `loanDues(loan, from, to)` gives the pay days (Bills & Due, forecast, Renewals). The user's answers are in `STATE.settings.debtPlan` (synced). `tools/debt-test.js` calculates 400 made-up sets of loans a second way. |
 | `js/money.js` | **One place for money maths:** `Money.amt / isIncome / isSpend / isFixed / split / totals / monthTotals / byCategory / mismatches`. Use it, don't re-sum by hand. |
 | `js/core.js` | `navigate(page)` → `_renderPage` switch (the route list), drawer, page swipe (Home ↔ Analytics ↔ Assets) |
 | `js/init.js` | Bootstrap, theme |
@@ -75,6 +76,7 @@ Other docs:
 | Home (`transactions`) | `finance.js` `renderRecordsMyMoney` + `home.js` (dashboard cards) + `motion.js` (Today card) + `budgets2.js` (`_homeBudgetHtml`, the budget card) + `quickadd.js` | Owner chose the **original** money card ("Deficit/Surplus this month"). **Don't redesign it again** unless asked. |
 | Analytics (`insights`) | `analytics3.js` `renderAnalyticsApp` (helpers in `analytics2.js`) | 6-period chart, "What stands out", Everyday vs Fixed |
 | Assets (`investments`) | `assets2.js` `renderInvestmentsApp` | Stock-style net-worth chart you can drag along |
+| Debt-free plan (`debt-plan`) | `debtplan.js` | Opened from the menu, Assets → What you owe and a loan's "Cleared by" tile. Classic web has no such page (it opens Assets). |
 | Loan / Asset detail (`loan-detail`, `asset-detail`) | `detail2.js` (wraps `finance.js` versions for classic) | Ring + milestones, what-if |
 | Banks & Cards (`bank-tracker`) | `banks2.js` (app only) + `logs2.js` (history card) | Owner chose the **build 729** version (wave card + list). |
 | Bills & Due (`upcoming` / `recurring` / `renewals`) | `bills2.js` (Upcoming), `pages2.js` (Recurring, Renewals), tabs from `cleanup.js` | Owner chose the **build 730** version (hero + 30-day strip). |
@@ -88,7 +90,7 @@ Other docs:
 | Demo mode | `demo.js` | Settings → Demo mode. Separate storage (`lifeos_demo_v1`); sync is off while it's on. |
 | Desktop layout | `desk.js` | |
 | Backups, PIN | `secure.js`, `applock.js` | Password backups, Drive upload |
-| Misc | `smart.js` (bills, payoff), `automation.js` (alerts, forecast), `assistant.js` (✨ chat), `recap.js`, `budgetsuggest.js`, `guide.js` (help), `voice.js`, `cleanup.js` (small app fixes + "stay on page after save") | |
+| Misc | `smart.js` (bills), `automation.js` (alerts, forecast), `assistant.js` (✨ chat), `recap.js`, `budgetsuggest.js`, `guide.js` (help), `voice.js`, `cleanup.js` (small app fixes + "stay on page after save") | |
 
 ---
 

@@ -22,6 +22,7 @@
       ${item('purchases', 'shopping-bag', 'Purchases')}
       ${item('split', 'users', 'Split')}
       ${item('goals', 'piggy-bank', 'Savings Goals')}
+      ${item('debt-plan', 'flag', 'Debt-free plan')}
       ${item('categories', 'shapes', 'Categories')}
     </div>
     <div class="nav-group">

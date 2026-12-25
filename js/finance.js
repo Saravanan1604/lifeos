@@ -6010,11 +6010,10 @@ function _loanBalanceAt(l, months) {
     if (months >= sch.rows.length) return 0;
     return sch.rows[months - 1].balance;
   }
-  if (tenure > 0 && months >= tenure) return 0;
-  if (type === 'interest-only') return principal;        // flat till maturity
-  return Math.round(principal * (1 + r * Math.max(0, months))); // bullet: principal + accrued
+  // The end of the term does not pay these back: they are renewed (interest paid) until you mark them as paid.
+  if (type === 'interest-only') return principal;
+  return Math.round(principal * (1 + r * (tenure > 0 ? Math.max(0, months) % tenure : Math.max(0, months)))); // bullet: principal + interest since the last renewal
 }
-function _loanBalanceAfterMonths(l, months) { return _loanBalanceAt(l, months); }
 
 let _payoffChartInst = null;
 
@@ -6058,7 +6057,7 @@ function _renderNetWorthProj() {
   const y0 = new Date().getFullYear();
   for (let k = 0; k <= years; k++) {
     if (k > 0) { assets = assets * (1 + g) + sip * 12; cash = cash + sav * 12; }
-    const loanBal = loans.reduce((s, l) => s + _loanBalanceAfterMonths(l, k * 12), 0);
+    const loanBal = loans.reduce((s, l) => s + debtLeftAfter(l, k * 12), 0);
     labels.push(y0 + k);
     acSeries.push(Math.round(assets + cash));
     lSeries.push(-Math.round(loanBal));

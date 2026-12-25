@@ -48,11 +48,10 @@ function renderInvestmentsApp() {
   const mStart = _ymdLocal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const base = hist.find(p => p.date >= mStart) || hist[0];
   const chg = base ? nw - base.value : 0;
-  const emi = loans.reduce((s, l) => s + (+l.emi || 0), 0);
+  const plan = debtPlan(), emi = plan.ask;
   const ym = _ymdLocal(new Date()).slice(0, 7), pm = _ymdLocal(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)).slice(0, 7);
   const inc = Money.monthTotals(ym).income || Money.monthTotals(pm).income;
   const emiPct = inc > 0 && emi > 0 ? Math.round(emi / inc * 100) : null;
-  let df = null; if (typeof _loanPayoff === 'function') loans.forEach(l => { const p = _loanPayoff(l); if (p.months && (!df || p.end > df)) df = p.end; });
   const gain = assets - invested, gainPct = invested > 0 ? gain / invested * 100 : 0;
   const tot = own + owe, ap = tot > 0 ? Math.round(own / tot * 100) : 50;
   const isA = invView !== 'liabilities';
@@ -77,10 +76,9 @@ function renderInvestmentsApp() {
         <span class="as-r"><b>${fmt(Math.round(cur))}</b>${x.amount > 0 && Math.abs(gp) >= 0.05 ? `<em class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${Math.abs(gp).toFixed(1)}%</em>` : '<em class="flat">—</em>'}</span></button>`;
     }
     const out = _loanOutstanding(x), prin = +x.principal || 0, pct = prin > 0 ? Math.max(0, Math.min(100, Math.round((prin - out) / prin * 100))) : 0;
-    const p = typeof _loanPayoff === 'function' ? _loanPayoff(x) : {};
-    const when = p.months ? `Free by ${p.end.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}` : p.never ? 'EMI below interest' : p.done ? 'Fully paid' : '';
+    const d = plan.loans.find(l => l.id === x.id), when = !d ? 'Fully paid' : d.low ? 'EMI below interest' : d.done && !plan.never ? `Free by ${debtDate(d.done)}` : 'No end date yet';
     return `<button class="as-row" onclick="openLoanDetail('${x.id}')"><span class="as-ic" style="--c:${col}"><i data-lucide="${ic}"></i></span>
-      <span class="as-m"><b>${E(x.name || x.type)}</b><small>${E(x.lender || x.type || '')}${x.emi ? ' · EMI ' + fmt(+x.emi) : ''}</small>
+      <span class="as-m"><b>${E(x.name || x.type)}</b><small>${!d || d.kind === 'emi' || d.kind === 'free' ? E(x.lender || x.type || '') + (d && d.emi ? ' · EMI ' + fmt(d.emi) : '') : debtAsk(d)}</small>
         ${prin > 0 ? `<span class="as-prog"><i style="width:${pct}%"></i></span><small class="as-prog-t">${pct}% paid${when ? ' · ' + when : ''}</small>` : when ? `<small class="as-prog-t">${when}</small>` : ''}</span>
       <span class="as-r"><b class="neg">${fmt(Math.round(out))}</b><em class="flat">left</em></span></button>`;
   };
@@ -109,15 +107,15 @@ function renderInvestmentsApp() {
     <div class="asl-facts">
       <div><small>Assets grew</small><b class="${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : '−'}${_asShort(Math.abs(gain))}</b><em>${invested ? (gain >= 0 ? '+' : '') + gainPct.toFixed(1) + '%' : '—'}</em></div>
       <div onclick="navigate('bank-tracker')"><small>Cash & bank</small><b>${_asShort(cash)}</b><em>not counted above</em></div>
-      <div><small>Monthly EMIs</small><b>${emi ? _asShort(emi) : '—'}</b><em class="${emiPct > 40 ? 'warn' : ''}">${emiPct == null ? 'no income' : emiPct + '% of income'}</em></div>
-      <div onclick="invSetView('liabilities')"><small>Debt-free by</small><b>${df ? df.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '—'}</b><em>${df ? 'at current EMIs' : 'no EMIs'}</em></div>
+      <div><small>Loans this month</small><b>${emi ? _asShort(emi) : '—'}</b><em class="${emiPct > 40 ? 'warn' : ''}">${emiPct == null ? 'no income' : emiPct + '% of income'}</em></div>
+      <div onclick="navigate('debt-plan')"><small>Debt-free by</small><b>${plan.months ? debtDate(plan.months) : '—'}</b><em>${!plan.loans.length ? 'no loans' : plan.never ? 'make a plan' : 'see your plan'}</em></div>
     </div>
     <div class="as-seg"><button class="${isA ? 'on' : ''}" onclick="invSetView('assets')">What you own <small>${_asShort(assets)} · ${inv.length}</small></button><button class="${!isA ? 'on' : ''}" onclick="invSetView('liabilities')">What you owe <small>${_asShort(owe)} · ${loans.length}</small></button></div>
+    ${!isA ? _debtFreeCardHtml() : ''}
     ${ent.length ? `<div class="pk-card as-alloc"><div class="pk-ring"><div class="hx-rose">${_homeRoseSvg(ent, aTot, cols, subs)}<div class="hx-donut-c"><span>${isA ? 'Assets' : 'Loans'}</span><b>${_asShort(aTot)}</b><em>tap a slice</em></div></div></div>
       <div class="as-leg">${ent.map(([t, v], i) => `<div><i style="background:${cols[i]}"></i><span>${E(t)}</span><b>${Math.round(v / aTot * 100)}%</b><span class="as-leg-bar"><i style="width:${v / aTot * 100}%;background:${cols[i]}"></i></span></div>`).join('')}</div></div>` : ''}
     ${list.length ? _pk.sec(isA ? 'Your assets' : 'Your loans', `<em>${list.length}</em>`) + `<div class="pk-list">${shown.map(row).join('')}</div>${list.length > 6 ? `<button class="lg-more" onclick="invToggleShowAll()">${invShowAll ? 'Show less' : 'Show all ' + list.length}</button>` : ''}`
       : _pk.empty({ ic: isA ? 'gem' : 'landmark', t: isA ? 'No assets yet' : 'No loans — great!', s: isA ? 'Add gold, FDs, stocks, property or money you lent to see what you own grow over time.' : 'If you have a home, car or personal loan, add it to see your EMIs and the date you will be debt-free.', btns: [[isA ? 'Add an asset' : 'Add a loan', isA ? 'openAddInvModal()' : 'openAddLoanModal()', 1]] })}
-    ${!isA && typeof _debtFreeCardHtml === 'function' ? _debtFreeCardHtml() : ''}
     <p class="as-hint asl-hint">A sudden jump in the chart usually means an asset or loan was added or edited, not money gained or lost.</p>
   </div>`;
   _pk.done(c);

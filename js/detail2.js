@@ -18,6 +18,7 @@
   window.renderInvestments = function () {
     if (window.__IS_APP && typeof currentPage !== 'undefined') {
       if (currentPage === 'loan-detail') return (STATE.loans || []).some(l => l.id === _loanDetailId) ? renderLoanDetail() : navigate('investments');
+      if (currentPage === 'debt-plan') return renderDebtPlan();
       if (currentPage === 'asset-detail') return (STATE.investments || []).some(i => i.id === _assetDetailId) ? renderAssetDetail() : navigate('investments');
     }
     return oldInv.apply(this, arguments);
@@ -25,17 +26,8 @@
 
   function _ldPlan(loan, extra, lump) {
     const annual = _loanAnnualRate(loan), P = +loan.principal || +loan.outstanding || 0;
-    const repay = loan.repayType || 'emi', emi = _workableEmi(loan, P, annual);
-    const out = _loanOutstanding(loan), m = _monthsElapsed(loan.startDate);
-    const now = addM(new Date(), 0);
-    if (repay === 'emi') {
-      const sch = _amortizeSchedule(Math.max(0, out), annual, emi, extra, lump);
-      return { repay, annual, P, emi, out, m, start: now, ...sch };
-    }
-    const full = _buildSchedule(loan, { tenure: loan.tenure, lump });
-    const st = loan.startDate ? new Date(loan.startDate + 'T00:00:00') : now;
-    const rows = (full.rows || []).filter(r => r.m >= m).map((r, i) => ({ ...r, m: i }));
-    return { repay, annual, P, emi, out, m, start: now, special: full.special, neverCloses: false, rows, months: rows.length, totalInterest: rows.reduce((s, r) => s + r.interest, 0), startFull: st };
+    const emi = Math.round(+loan.emi || 0), out = _loanOutstanding(loan), m = _monthsElapsed(loan.startDate);
+    return { annual, P, emi, out, m, start: addM(new Date(), 0), ..._amortizeSchedule(Math.max(0, out), annual, emi, extra, lump) };
   }
 
   function _ldBars(rows, start) {
@@ -55,10 +47,34 @@
   window.ldToggleAll = () => { _ldAll = !_ldAll; _ldRefresh(); };
   window.ldExtra = v => { const el = document.getElementById('ld-extra'); if (el) { el.value = v; _ldRefresh(); } };
 
+  // A loan without an EMI (hand loan, gold loan): what it asks for, and how it ends (js/debtplan.js)
+  function _ldAsk(loan, d) {
+    const plan = debtPlan(), me = plan.loans.find(x => x.id === loan.id) || {}, P = Math.max(+loan.principal || 0, d.base);
+    const t = (cls, ic, s, b, em, on) => `<div class="as-tile" ${on ? `onclick="${on}"` : ''}><span class="ti ${cls}"><i data-lucide="${ic}"></i></span><small>${s}</small><b>${b}</b><em>${em}</em></div>`;
+    return `<div class="as-tiles">
+        ${d.due ? t('xr', 'calendar-clock', 'Next interest', fmt(Math.round(d.due.amount)), 'due ' + fmtDate(d.due.date)) : t('xr', 'calendar-clock', 'Interest a month', d.r ? fmt(Math.round(d.steady)) : 'None', d.low ? 'more than the EMI you typed' : d.r ? 'the loan amount stays' : 'only the amount itself')}
+        ${t('xo', 'percent', 'Interest in a year', S(d.steady * 12), d.rateTxt)}
+        ${t('xg', 'check-circle-2', 'Paid so far', S(P - d.base), 'of ' + S(P) + ' borrowed')}
+        ${t('xp', 'flag', 'Cleared by', me.done && !plan.never ? debtDate(me.done) : 'No date yet', 'open your debt-free plan', "navigate('debt-plan')")}
+      </div>
+      <div class="pk-card ldx-card"><div class="ldx-ct"><span>Make it smaller</span></div>
+        <p class="ldx-p">${d.r ? 'Paying the interest keeps this loan the same. It gets smaller only when you pay back a part of the loan amount.' : 'It gets smaller every time you pay a part back.'}</p>
+        <label class="ldx-l" for="ld-lump">How much did you pay back, or want to?</label>
+        <input id="ld-lump" class="ldx-in" type="number" inputmode="numeric" placeholder="₹0" oninput="window.__ldR()"/>
+        <div id="ldx-res"></div>
+        <button id="ldx-apply" class="ldx-btn hide" onclick="applyLoanLumpSum('${loan.id}')"><i data-lucide="check"></i>I paid this. Reduce what's left</button>
+      </div>`;
+  }
   function _ldRefresh() {
     const loan = (STATE.loans || []).find(l => l.id === _loanDetailId); if (!loan) return;
     const extra = parseFloat(document.getElementById('ld-extra')?.value) || 0, lump = parseFloat(document.getElementById('ld-lump')?.value) || 0;
-    const base = _ldPlan(loan, 0, 0), plan = _ldPlan(loan, extra, lump);
+    const base = _ldPlan(loan, 0, 0), plan = _ldPlan(loan, extra, lump), d = debtOf(loan);
+    if (d.kind !== 'emi') {
+      const after = debtOf({ ...loan, autoCalc: false, outstanding: Math.max(0, d.out - lump) });
+      document.getElementById('ldx-res').innerHTML = lump > 0 && d.r ? `<div class="ldx-note good"><i data-lucide="party-popper"></i><span>${after.out ? `Then the interest is <b>${fmt(Math.round(after.steady))}</b> a month, not ${fmt(Math.round(d.steady))}.` : 'That clears this loan.'}</span></div>` : '';
+      document.getElementById('ldx-apply').classList.toggle('hide', !(lump > 0));
+      return _lucideRefresh();
+    }
     document.querySelectorAll('.ldx-chips button').forEach(b => b.classList.toggle('on', +b.dataset.v === extra));
     const res = document.getElementById('ldx-res');
     if (res) res.innerHTML = plan.neverCloses ? `<div class="ldx-note bad">This payment doesn't cover the monthly interest, so the loan never closes.</div>`
@@ -77,16 +93,16 @@
     if (!window.__IS_APP) return oldLoan.apply(this, arguments);
     const loan = (STATE.loans || []).find(l => l.id === _loanDetailId); if (!loan) { navigate('investments'); return; }
     const c = document.getElementById('page-container');
-    const p = _ldPlan(loan, 0, 0), out = p.out, P = p.P;
+    const p = _ldPlan(loan, 0, 0), out = p.out, P = p.P, d = debtOf(loan);
     const paid = P > 0 && out <= P ? Math.round((P - out) / P * 100) : 0;
     const col = typeColor('loan', loan.type) || '#F05260';
-    const repayLbl = { emi: 'EMI', bullet: 'Pay all at the end', 'interest-only': 'Interest only' }[p.repay] || 'EMI';
+    const repayLbl = { emi: 'EMI', end: 'Interest once', month: 'Interest only', free: 'No interest' }[d.kind];
     // does the stored outstanding match what the loan amount + EMIs say?
-    let expect = P; if (p.repay === 'emi' && +loan.emi > 0 && p.m > 0) { const s = _amortizeSchedule(P, p.annual, p.emi, 0, 0); if (!s.neverCloses) expect = p.m >= s.rows.length ? 0 : s.rows[p.m - 1].balance; }
-    const mismatch = !loan.autoCalc && P > 0 && out > 0 && (out > P * 1.05 || out < expect * 0.4 || out > expect * 2.5);
-    const emiBig = p.repay === 'emi' && out > 0 && p.emi > out;
+    let expect = P; if (d.kind === 'emi' && p.m > 0) { const s = _amortizeSchedule(P, p.annual, p.emi, 0, 0); if (!s.neverCloses) expect = p.m >= s.rows.length ? 0 : s.rows[p.m - 1].balance; }
+    // (a loan without an EMI may have grown by its interest, or be paid back in any part)
+    const mismatch = !loan.autoCalc && P > 0 && out > 0 && (d.kind !== 'emi' ? out > P * 1.6 : out > P * 1.05 || out < expect * 0.4 || out > expect * 2.5);
+    const emiBig = d.kind === 'emi' && out > 0 && p.emi > out;
     const done = out <= 0;
-    const closes = !done && !p.neverCloses && p.months ? addM(p.start, p.months) : null;
     const r = 2 * Math.PI * 34, dash = (paid / 100 * r).toFixed(1);
     c.innerHTML = `<div class="pk ldx">
       <div class="pk-head"><button class="pk-back" onclick="navigate('investments')" aria-label="Back"><i data-lucide="arrow-left"></i></button>
@@ -100,20 +116,20 @@
       </div>
       ${mismatch ? `<div class="ldx-warn"><i data-lucide="alert-triangle"></i><div><b>These numbers don't match</b><p>Loan amount is <b>${S(P)}</b> but what's left is <b>${S(out)}</b>. One of them may have an extra or missing digit. The plan below uses what's left (${S(out)}).</p><button onclick="openEditLoanModal('${loan.id}')">Check in Edit</button></div></div>`
         : emiBig ? `<div class="ldx-warn"><i data-lucide="alert-triangle"></i><div><b>EMI is bigger than what's left</b><p>EMI ${S(p.emi)} vs ${S(out)} left — check the EMI in Edit.</p><button onclick="openEditLoanModal('${loan.id}')">Check in Edit</button></div></div>` : ''}
-      ${done ? `<div class="pk-empty"><span class="pk-empty-ic"><i data-lucide="party-popper"></i></span><b>This loan is fully paid</b><p>Nice work! You can keep it for your records or delete it.</p><div class="pk-empty-b"><button onclick="confirmDeleteLoan('${loan.id}')">Delete loan</button></div></div>` : `
+      ${done ? `<div class="pk-empty"><span class="pk-empty-ic"><i data-lucide="party-popper"></i></span><b>This loan is fully paid</b><p>Nice work! You can keep it for your records or delete it.</p><div class="pk-empty-b"><button onclick="confirmDeleteLoan('${loan.id}')">Delete loan</button></div></div>` : d.kind !== 'emi' ? _ldAsk(loan, d) : `
       <div class="as-tiles">
-        <div class="as-tile"><span class="ti xr"><i data-lucide="calendar-clock"></i></span><small>${p.repay === 'emi' ? 'EMI / month' : p.repay === 'bullet' ? 'Pay at the end' : 'Interest / month'}</small><b>${p.repay === 'emi' ? fmt(Math.round(p.emi)) : p.repay === 'bullet' ? S(out + p.totalInterest) : S(P * p.annual / 1200)}</b><em>${loan.emi && p.repay === 'emi' && Math.round(p.emi) !== Math.round(+loan.emi) ? 'worked out — saved EMI is too low' : 'every month'}</em></div>
-        <div class="as-tile"><span class="ti xp"><i data-lucide="flag"></i></span><small>Debt-free in</small><b>${p.neverCloses ? 'Never' : _fmtMonths(p.months)}</b><em>${closes ? 'by ' + mon(closes) : p.special ? 'set the tenure in Edit' : 'EMI too low'}</em></div>
+        <div class="as-tile"><span class="ti xr"><i data-lucide="calendar-clock"></i></span><small>EMI / month</small><b>${fmt(p.emi)}</b><em>every month</em></div>
+        <div class="as-tile"><span class="ti xp"><i data-lucide="flag"></i></span><small>Debt-free in</small><b>${_fmtMonths(p.months)}</b><em>by ${mon(addM(p.start, p.months))}</em></div>
         <div class="as-tile"><span class="ti xo"><i data-lucide="percent"></i></span><small>Interest still to pay</small><b class="warnc">${S(p.totalInterest)}</b><em>from today</em></div>
         <div class="as-tile"><span class="ti xg"><i data-lucide="check-circle-2"></i></span><small>Paid so far</small><b class="up">${mismatch ? '—' : S(Math.max(0, P - out))}</b><em>${mismatch ? 'fix the loan amount first' : 'of ' + S(P) + ' borrowed'}</em></div>
       </div>
-      ${!mismatch && P > 0 && p.repay === 'emi' ? (() => { const sch = _amortizeSchedule(Math.max(0, out), p.annual, p.emi, 0, 0); const ms = [25, 50, 75, 100].map(m => { const target = P * (1 - m / 100); if (out <= target + 0.5) return { m, done: true }; const r2 = (sch.rows || []).find(x => x.balance <= target + 0.5); return { m, when: r2 ? addM(p.start, r2.m + 1) : null }; });
+      ${!mismatch && P > 0 ? (() => { const sch = _amortizeSchedule(Math.max(0, out), p.annual, p.emi, 0, 0); const ms = [25, 50, 75, 100].map(m => { const target = P * (1 - m / 100); if (out <= target + 0.5) return { m, done: true }; const r2 = (sch.rows || []).find(x => x.balance <= target + 0.5); return { m, when: r2 ? addM(p.start, r2.m + 1) : null }; });
         return `<div class="pk-card ldx-card ldm"><div class="ldx-ct"><span>Milestones</span></div>${ms.map((x, k) => `<div class="ldm-r ${x.done ? 'done' : ''}" style="--d:${k * 80}ms"><span class="ldm-dot">${x.done ? '<i data-lucide="check"></i>' : x.m === 100 ? '<i data-lucide="flag"></i>' : ''}</span><span class="ldm-t"><b>${x.m === 100 ? 'Loan fully paid' : x.m + '% paid'}</b><small>${x.done ? 'Reached' : x.when ? mon(x.when) + ' · in ' + _fmtMonths((x.when.getFullYear() - p.start.getFullYear()) * 12 + x.when.getMonth() - p.start.getMonth()) : 'not at this EMI'}</small></span><em>${S(P * x.m / 100)}</em></div>`).join('')}</div>`; })() : ''}
       <div class="pk-card ldx-card"><div class="ldx-ct"><span>Year by year</span><span class="ldx-leg"><i class="p"></i>Principal <i class="i"></i>Interest <i class="l"></i>Left</span></div><div id="ldx-chart"></div></div>
       <div class="pk-card ldx-card"><div class="ldx-ct"><span>Finish sooner</span></div>
-        ${p.repay === 'emi' ? `<label class="ldx-l">Pay extra every month</label>
+        <label class="ldx-l">Pay extra every month</label>
         <div class="ldx-chips">${[0, 1000, 5000, 10000, 25000].map(v => `<button data-v="${v}" onclick="ldExtra(${v})">${v ? '+' + S(v) : 'None'}</button>`).join('')}</div>
-        <input id="ld-extra" class="ldx-in" type="number" inputmode="numeric" placeholder="or type an amount" oninput="window.__ldR()"/>` : '<input id="ld-extra" type="hidden" value="0"/>'}
+        <input id="ld-extra" class="ldx-in" type="number" inputmode="numeric" placeholder="or type an amount" oninput="window.__ldR()"/>
         <label class="ldx-l">One-time payment now</label>
         <input id="ld-lump" class="ldx-in" type="number" inputmode="numeric" placeholder="₹0" oninput="window.__ldR()"/>
         <div id="ldx-res"></div>

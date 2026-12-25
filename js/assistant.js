@@ -210,9 +210,11 @@ function moneyAnswer(q) {
   }
 
   // 9. loans / debt
-  if (/\b(loans?|debts?|emis?|owe|debt[- ]free)\b/.test(s) && (STATE.loans || []).length && typeof _loanPayoff === 'function') {
-    const lines = (STATE.loans || []).map(l => { const p = _loanPayoff(l); return `• ${l.name}: ${fmt(Math.round(p.out || 0))} left${p.months ? `, free by **${p.end.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}**` : p.never ? ' — **EMI below interest, never closes**' : ''}`; });
-    return { text: `**Your loans**\n${lines.join('\n')}`, action: { label: 'Open liabilities', js: "navigate('investments')" } };
+  if (/\b(loans?|debts?|emis?|owe|debt[- ]free)\b/.test(s) && (STATE.loans || []).length) {
+    const P = debtPlan(), lines = P.loans.map(d => `• ${d.name}: ${fmt(Math.round(d.out))} left · ${d.low ? '**EMI below interest, never closes**' : debtAsk(d)}${d.done && !P.never ? `, free by **${debtDate(d.done)}**` : ''}`);
+    if (!lines.length) return { text: 'All your loans are paid. Well done!' };
+    lines.push(P.never ? 'Some loans only ask for interest, so there is no debt-free date yet. Choose an extra amount in your plan.' : `Debt-free by **${debtDate(P.months)}**.`);
+    return { text: `**Your loans**\n${lines.join('\n')}`, action: { label: 'Open my debt-free plan', js: "navigate('debt-plan')" } };
   }
 
   // 10. balance / accounts
@@ -308,8 +310,8 @@ function _coachHtml(open) {
     const rec = [];
     if (m0.exp > m0.inc && m0.inc > 0) rec.push({ c: 'bad', t: `Expenses exceed income by <b>${fmt(Math.round(m0.exp - m0.inc))}</b> this month.`, w: `${fmt(Math.round(m0.exp))} spent − ${fmt(Math.round(m0.inc))} income.` });
     else if (m0.exp > 0 && !m0.inc) rec.push({ c: 'warn', t: `No income logged this month yet — ${fmt(Math.round(m0.exp))} spent so far.`, w: 'Income transactions dated this month: none.' });
-    const emi = (STATE.loans || []).reduce((s, l) => s + (+l.emi || 0), 0), incRef = m0.inc || m1.inc;
-    if (emi > 0 && incRef > 0 && emi / incRef > 0.3) rec.push({ c: emi / incRef > 0.5 ? 'bad' : 'warn', t: `EMIs take <b>${Math.round(emi / incRef * 100)}%</b> of your income (healthy: under 30–40%).`, w: `${fmt(Math.round(emi))} monthly EMIs ÷ ${fmt(Math.round(incRef))} income (${m0.inc ? 'this' : 'last'} month).` });
+    const emi = debtMonthly(), incRef = m0.inc || m1.inc;
+    if (emi > 0 && incRef > 0 && emi / incRef > 0.3) rec.push({ c: emi / incRef > 0.5 ? 'bad' : 'warn', t: `Loans take <b>${Math.round(emi / incRef * 100)}%</b> of your income (healthy: under 30–40%).`, w: `${fmt(Math.round(emi))} for loans each month ÷ ${fmt(Math.round(incRef))} income (${m0.inc ? 'this' : 'last'} month).` });
     (STATE.budgets || []).forEach(b => { const lim = typeof _budgetLimitMonthly === 'function' ? _budgetLimitMonthly(b) : +b.amount || 0; const sp = by[b.category] || 0; if (lim > 0 && sp > lim * 1.02 && !/emi|loan|rent|insurance/i.test(b.category)) rec.push({ c: 'bad', t: `<b>${esc(b.category)}</b> is over budget by ${fmt(Math.round(sp - lim))}.`, w: `${fmt(Math.round(sp))} spent vs ${fmt(Math.round(lim))} monthly limit.` }); });
     const subs = typeof detectSubscriptions === 'function' ? detectSubscriptions() : [];
     const tracked = (STATE.recurring || []).filter(r => r.type !== 'income' && r.enabled !== false && /subscri|ott|netflix|prime|spotify|youtube|hotstar/i.test((r.category || '') + ' ' + (r.description || '')));

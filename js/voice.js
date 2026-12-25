@@ -493,6 +493,7 @@ const VOICE_COMMANDS = [
   { keys: ['net worth', 'networth', 'wealth', 'total balance'], run: () => navigate('finance'), say: 'Net worth' },
   { keys: ['health', 'சுகாதார', 'உடல்நலம்', 'स्वास्थ्य', 'सेहत'], run: () => navigate('health'), say: 'Health Hub' },
   { keys: ['habit', 'பழக்க', 'आदत'], run: () => navigate('habits'), say: 'Habits' },
+  { keys: ['debt free', 'debt-free', 'debt plan', 'loan plan', 'கடன் திட்டம்', 'कर्ज योजना'], run: () => navigate('debt-plan'), say: 'Debt-free plan' },
   { keys: ['goal', 'இலக்கு', 'लक्ष्य'], run: () => navigate('goals'), say: 'Goals' },
   { keys: ['journal', 'diary', 'நாட்குறிப்பு', 'जर्नल', 'डायरी'], run: () => navigate('journal'), say: 'Journal' },
   { keys: ['category', 'categories', 'வகை', 'श्रेणी'], run: () => navigate('categories'), say: 'Categories' },

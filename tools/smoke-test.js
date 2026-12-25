@@ -10,7 +10,7 @@ const { chromium, devices } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3333/index.html';
 const PAGES = ['transactions', 'insights', 'investments', 'bank-tracker', 'upcoming', 'recurring', 'renewals', 'budget', 'spending',
   'settings', 'smart', 'dashboard', 'loan-detail', 'asset-detail', 'goals', 'notes', 'tags', 'purchases', 'split', 'categories',
-  'yearly', 'habits', 'health', 'journal', 'achievements', 'ai-coach', 'help', 'data-check', 'finance'];
+  'yearly', 'habits', 'health', 'journal', 'achievements', 'ai-coach', 'help', 'data-check', 'finance', 'debt-plan'];
 const MODES = [
   ['phone · Day', { ...devices['Pixel 7'] }, 'light', 'app'],
   ['phone · Night', { ...devices['Pixel 7'] }, 'dark', 'app'],

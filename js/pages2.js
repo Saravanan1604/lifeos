@@ -148,7 +148,7 @@ function renderRenewalsApp() {
   const todayS = typeof _ymdLocal === 'function' ? _ymdLocal(new Date()) : new Date().toISOString().slice(0, 10);
   const d30 = new Date(); d30.setDate(d30.getDate() + 30); const in30 = typeof _ymdLocal === 'function' ? _ymdLocal(d30) : d30.toISOString().slice(0, 10);
   const up = items.filter(i => i.date >= todayS), ex = items.filter(i => i.date < todayS), soon = up.filter(i => i.date <= in30);
-  const icFor = i => /warranty/i.test(i.kind) ? 'shield-check' : /receive/i.test(i.kind) ? 'hand-coins' : /sell/i.test(i.kind) ? 'home' : 'calendar-clock';
+  const icFor = i => /warranty/i.test(i.kind) ? 'shield-check' : /receive/i.test(i.kind) ? 'hand-coins' : /sell/i.test(i.kind) ? 'home' : /interest/i.test(i.kind) ? 'circle-dollar-sign' : 'calendar-clock';
   const r = i => _pk.row({ ic: `<i data-lucide="${icFor(i)}"></i>`, col: i.color, t: _pk.e(i.name), s: `${_pk.e(i.kind)} · ${fmtDate(i.date)}`, rs: _pk.daysPill(i.date), on: i.open });
   c.innerHTML = `<div class="pk">
     ${_pk.head({ title: 'Renewals', sub: 'Warranties and due dates — so nothing lapses' })}
@@ -156,7 +156,7 @@ function renderRenewalsApp() {
         sub: up[0] ? `Next: ${_pk.e(up[0].name)} · ${fmtDate(up[0].date)}` : 'Nothing coming up', stats: [['Upcoming', up.length], ['Expired', ex.length], ['Tracked', items.length]] })
       + (up.length ? _pk.sec('Coming up') + `<div class="pk-list">${up.map(r).join('')}</div>` : '')
       + (ex.length ? _pk.sec('Expired') + `<div class="pk-list dim">${ex.map(r).join('')}</div>` : '')
-      : _pk.empty({ ic: 'bell-ring', t: 'Nothing to renew yet', s: 'Dates show up here automatically from two places: a <b>warranty end</b> on a Purchase, and an <b>expected date</b> on a Money-lent or Real-estate asset.', btns: [['Add a purchase', 'openPurchaseModal()', 1], ['Open assets', "navigate('investments')"]] })}
+      : _pk.empty({ ic: 'bell-ring', t: 'Nothing to renew yet', s: 'Dates show up here automatically: a <b>warranty end</b> on a Purchase, an <b>expected date</b> on a Money-lent or Real-estate asset, and the <b>interest date</b> of a gold loan.', btns: [['Add a purchase', 'openPurchaseModal()', 1], ['Open assets', "navigate('investments')"]] })}
   </div>`;
   _pk.done(c);
 }

@@ -75,9 +75,11 @@ function seedDemoData() {
   ];
 
   // Loans (outstanding, emi, principal, rate, etc.)
-  const loan1 = { id: genId(), name: 'Car Loan', type: 'Car Loan', principal: 600000, outstanding: 420000, rate: 8.5, emi: 8500 };
-  const loan2 = { id: genId(), name: 'HDFC Personal Loan', type: 'Personal Loan', principal: 200000, outstanding: 120000, rate: 11.5, emi: 4500 };
-  STATE.loans = [loan1, loan2];
+  const loan1 = { id: genId(), name: 'Car Loan', type: 'Car Loan', principal: 600000, outstanding: 340000, interestRate: 8.5, emi: 8500, emiDate: 5 };
+  const loan2 = { id: genId(), name: 'HDFC Personal Loan', type: 'Personal Loan', principal: 200000, outstanding: 120000, interestRate: 11.5, emi: 4500, emiDate: 10 };
+  const loan3 = { id: genId(), name: 'Gold Loan', type: 'Gold Loan', lender: 'Demo Bank', principal: 60000, outstanding: 60000, interestRate: 9, interestPeriod: 'year', repayType: 'bullet', tenure: 12, startDate: daysAgo(240) };
+  const loan4 = { id: genId(), name: 'Hand loan', type: 'Money Borrowed', lender: 'Arun Prakash', principal: 20000, outstanding: 20000, interestRate: 2, interestPeriod: 'month', repayType: 'interest-only', startDate: daysAgo(300) };
+  STATE.loans = [loan1, loan2, loan3, loan4];
 
   // Net Worth History (used for cashflow/networth graph)
   STATE.netWorthHistory = [];

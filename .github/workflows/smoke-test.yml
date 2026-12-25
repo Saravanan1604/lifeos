@@ -38,3 +38,5 @@ jobs:
         run: node tools/dupe-test.js
       - name: Check select, swipe, delete, Undo and Fix categories (with real touches)
         run: node tools/select-test.js
+      - name: Check the debt-free plan (EMI, gold and hand loans, calculated twice)
+        run: node tools/debt-test.js

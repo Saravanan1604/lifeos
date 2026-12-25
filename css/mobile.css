@@ -14352,8 +14352,7 @@ html.is-app body:not(#_cx):not(#_cy) .debtfree-card {
 }
 html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-lbl { font-size: 13px; opacity: .8; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
 html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-val { font-size: 28px; font-weight: 800; margin: 2px 0 12px; letter-spacing: -0.02em; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-tip,
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-warn { font-size: 12px; margin-top: 10px; opacity: .9; line-height: 1.4; }
+html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-tip { font-size: 12px; margin-top: 10px; opacity: .9; line-height: 1.4; }
 html.is-app body:not(#_cx):not(#_cy) .fin-bal-tap { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.35); text-underline-offset: 6px; }
 /* 671: alerts panel — solid sheet above the header strip, readable rows */
 html.is-app body:not(#_cx):not(#_cy) #notif-panel {
@@ -14864,17 +14863,6 @@ html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-sum > div { background: 
 html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-sum > div:last-child { grid-column: 1 / -1; }
 html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-sum span { display: block; font-size: 11.5px; opacity: .8; }
 html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-sum b { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi { margin-top: 12px; background: rgba(255,255,255,.12); border-radius: 14px; padding: 12px; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-h { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-h b { font-size: 16px; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi input[type=range] { width: 100%; margin: 10px 0 6px; accent-color: #fff; min-height: 0 !important; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-chips { display: flex; gap: 6px; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-chips button { flex: 1; min-height: 30px !important; border-radius: 9px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-grid span { display: block; font-size: 10.5px; opacity: .8; text-transform: uppercase; letter-spacing: .05em; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-grid b { font-size: 14.5px; font-weight: 800; white-space: nowrap; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-grid b.ok { color: #B7F7D8; }
-html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-wi-hint { font-size: 11.5px; opacity: .85; margin: 8px 0 0; line-height: 1.4; }
 html.is-app body:not(#_cx):not(#_cy) #page-container[data-page="investments"] .debtfree-card { zoom: 1.6667; }
 html.is-app body:not(#_cx):not(#_cy) .fin-upd { font-size: 0.95rem; color: rgba(255,255,255,0.55); margin-top: -0.3rem; }
 /* ── build 683: AI Financial Data Coach modules ── */
@@ -17089,3 +17077,115 @@ html.is-app body:not(#_cx):not(#_cy) #undo-snack span { white-space: normal !imp
 html.is-app body:not(#_cx):not(#_cy) #undo-snack button { min-height: 46px !important; margin: 0; padding: 0 18px !important; border-radius: 13px; background: rgba(255,255,255,.14); color: #A7F3D0; font-size: 15px !important; font-weight: 800; }
 html.is-app body:has(#undo-snack.show) #nt-wrap { bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); }
 html.is-desk body:not(#_cx):not(#_cy) #undo-snack { left: calc(var(--dl) + var(--dw) / 2); bottom: 28px; }
+
+/* ── build 757: debt-free plan (js/debtplan.js) ─────────────── */
+html.is-app body:not(#_cx):not(#_cy) .dpx-hero { position: relative; overflow: hidden; padding: 20px 18px 16px; border-radius: 26px; color: #fff; background: linear-gradient(125deg, #8A1C50, #5B2BD0 52%, #0B6B80); box-shadow: 0 22px 44px -24px #5B2BD0; animation: mvUp .5s cubic-bezier(.2,.8,.2,1) both; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-hero * { color: #fff !important; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lbl { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-date { display: block; margin: 2px 0 4px; font-size: 42px; font-weight: 900; letter-spacing: -.035em; line-height: 1.1; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-sub { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+/* the way from now to free: one dot for every loan that is cleared */
+html.is-app body:not(#_cx):not(#_cy) .dpx-road { position: relative; height: 30px; margin: 18px 15px 0 4px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road > span { position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.35), #6EE7B7); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road > i { position: absolute; top: 8px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(60,30,130,.55); transition: left .35s cubic-bezier(.2,.8,.2,1); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road > em { position: absolute; right: -15px; top: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #047857; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road svg { width: 16px; height: 16px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road.off > i { display: none; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road.off > span { background: repeating-linear-gradient(90deg, rgba(255,255,255,.5) 0 8px, transparent 8px 14px); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-road.off > em { background: rgba(255,255,255,.22); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ends { display: flex; justify-content: space-between; margin-top: 5px; font-size: 12.5px; font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-hero .pk-stats { background: rgba(0,0,0,.2); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-hero .pk-stats b { font-size: 16.5px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-hero .pk-stats small { font-size: 12px; opacity: 1; white-space: normal; line-height: 1.25; }
+/* the answers */
+html.is-app body:not(#_cx):not(#_cy) .dpx-ctl { margin-top: 14px; padding: 18px 16px 16px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-q { display: block; margin: 20px 0 10px; font-size: 16px; font-weight: 800; line-height: 1.3; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-q:first-child { margin-top: 0; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-q small { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-amt { display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 16px; border: 1px solid var(--cx-line); border-radius: 16px; background: var(--cx-chip); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-amt:focus-within { outline: 2px solid var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-amt > span { font-size: 24px; font-weight: 800; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-amt input { flex: 1; min-width: 0; height: 100% !important; margin: 0; padding: 0 !important; border: 0 !important; outline: 0 !important; background: none !important; box-shadow: none !important; font-size: 28px !important; font-weight: 900; letter-spacing: -.02em; color: var(--cx-ink) !important; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range { display: block; width: 100%; height: 44px !important; margin: 6px 0 8px; padding: 0; border: 0; background: none !important; cursor: pointer; touch-action: pan-y; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range::-webkit-slider-runnable-track { height: 10px; border-radius: 10px; background: linear-gradient(90deg, var(--cx-pri), var(--cx-inc)) no-repeat 0 0 / var(--p, 0%) 100%, var(--cx-line); }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range::-moz-range-track { height: 10px; border-radius: 10px; background: var(--cx-line); }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range::-moz-range-progress { height: 10px; border-radius: 10px; background: var(--cx-pri); }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range::-webkit-slider-thumb { width: 28px !important; height: 28px !important; margin-top: -9px; border: 4px solid var(--cx-card); background: var(--cx-pri) !important; box-shadow: 0 0 0 1px var(--cx-line), 0 4px 12px rgba(0,0,0,.25) !important; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-range:focus-visible { outline: 2px solid var(--cx-pri) !important; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ctl .ldx-chips { margin-bottom: 0; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ctl .ldx-chips button { min-height: 44px; padding: 0 16px !important; font-size: 14px; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-res:not(:empty) { margin-top: 12px; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-res .ldx-note { margin: 0; font-size: 14.5px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-try { margin: 0; font-size: 14px; line-height: 1.45; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-try b { color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ord { margin: 0; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ord button { min-height: 60px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ord button small { font-size: 12px; white-space: normal; line-height: 1.3; color: inherit !important; opacity: 1; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ord button.on { color: var(--cx-pri-tx, var(--cx-pri)); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lumps { display: flex; flex-wrap: wrap; gap: 8px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lumps button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px !important; border: 1px solid var(--cx-line); border-radius: 14px; background: var(--cx-chip); font-size: 14px; font-weight: 700; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lumps button b { font-weight: 900; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lumps svg { width: 16px; height: 16px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-lumps .add { border-style: dashed; background: none; color: var(--cx-pri-tx, var(--cx-pri)); font-weight: 800; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-mp { margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; color: var(--cx-ink2); }
+/* lists */
+html.is-app body:not(#_cx):not(#_cy) .dpx .pk-mid > small { font-size: 13px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx .pk-row.dpx-x { background: var(--cx-inc-bg); cursor: default; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card { display: flex; align-items: center; gap: 12px; width: 100% !important; margin: 12px 0 0; padding: 14px !important; border: 1px solid var(--cx-line); border-radius: 20px; background: var(--cx-card); text-align: left; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card svg { width: 21px; height: 21px; flex-shrink: 0; color: var(--cx-acc); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card svg:last-child { width: 18px; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card span { flex: 1; min-width: 0; white-space: normal; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card b { display: block; font-size: 15px; font-weight: 800; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-card small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-steps { position: relative; padding: 6px 14px; border: 1px solid var(--cx-line); border-radius: 22px; background: var(--cx-card); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st { position: relative; display: flex; align-items: center; gap: 12px; width: 100% !important; margin: 0; padding: 12px 0 !important; border: 0; background: none; text-align: left; animation: mvUp .45s var(--d, 0ms) both; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st:not(.end)::before { content: ''; position: absolute; left: 20px; top: 50%; height: 100%; width: 3px; background: linear-gradient(var(--c), color-mix(in srgb, var(--cx-inc) 60%, var(--c))); opacity: .35; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st .n { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--c) 18%, var(--cx-card)); box-shadow: 0 0 0 4px var(--cx-card); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st .n svg { width: 20px; height: 20px; color: var(--c); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st .m { flex: 1; min-width: 0; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st .r { flex-shrink: 0; max-width: 44%; text-align: right; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st b { display: block; font-size: 15.5px; font-weight: 800; color: var(--cx-ink); overflow: hidden; text-overflow: ellipsis; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.35; white-space: normal; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end { --c: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end .n { background: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end .n svg { color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end:not(.off) b { color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end.off .n { background: var(--cx-chip); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-st.end.off .n svg { color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx .still, html.is-app body:not(#_cx):not(#_cy) .dpx .still * { animation: none !important; }
+/* the chart */
+html.is-app body:not(#_cx):not(#_cy) .dpx-ch { margin-top: 14px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ch .ldx-leg { font-size: 12.5px; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ch .ldx-leg i.z { height: 0; width: 14px; border-top: 2px dashed var(--cx-mute); border-radius: 0; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot { position: relative; height: 170px; margin-top: 14px; touch-action: pan-y; cursor: crosshair; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot :is(.l, .z, .g) { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot .l { stroke: var(--cx-pri-tx, var(--cx-pri)); stroke-width: 2.5; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot .z { stroke: var(--cx-mute); stroke-width: 2; stroke-dasharray: 5 5; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot .g { stroke: var(--cx-line); stroke-width: 1; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot .a { fill: url(#dpg); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot stop { stop-color: var(--cx-pri); stop-opacity: .26; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot stop:last-child { stop-opacity: .03; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot u { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--cx-inc); box-shadow: 0 0 0 2px var(--cx-card); pointer-events: none; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot .y { position: absolute; left: 0; top: -9px; font-size: 13px; font-weight: 800; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot s { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--cx-mute); opacity: 0; pointer-events: none; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-plot s.on { opacity: 1; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-tip { position: absolute; top: -8px; transform: translateX(-50%); padding: 6px 11px; border-radius: 12px; background: var(--cx-ink); color: var(--cx-bg); font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-tip.on { opacity: 1; }
+html.is-app body:not(#_cx):not(#_cy) #dpx-tip :is(b, em) { display: block; font-style: normal; color: inherit; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-ax { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--cx-mute); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how { margin-top: 14px; border: 1px solid var(--cx-line); border-radius: 20px; background: var(--cx-card); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; font-size: 15px; font-weight: 800; color: var(--cx-ink); cursor: pointer; list-style: none; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how summary::-webkit-details-marker { display: none; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how summary svg { width: 20px; height: 20px; color: var(--cx-mute); transition: transform .2s; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how[open] summary svg { transform: rotate(180deg); }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how ul { margin: 0; padding: 0 16px 14px 34px; list-style: disc; }
+html.is-app body:not(#_cx):not(#_cy) .dpx-how li { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .debtfree-card { cursor: pointer; }
+html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100% !important; min-height: 48px; margin: 14px 0 0; padding: 0 !important; border: 0; border-radius: 14px; background: #fff; color: #5B2BD0 !important; font-size: 15px; font-weight: 800; }
+html.is-app body:not(#_cx):not(#_cy) .debtfree-card .df-go svg { width: 18px; height: 18px; color: #5B2BD0 !important; }
+html.is-app body:not(#_cx):not(#_cy) .ldx-p { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--cx-ink2); }
+/* on a PC: your answers on the left, the result next to them */
+html.is-desk body:not(#_cx):not(#_cy) .dpx-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+html.is-desk body:not(#_cx):not(#_cy) .dpx-b { position: sticky; top: 90px; }
+html.is-desk body:not(#_cx):not(#_cy) #dpx-steps .pk-sec { margin-top: 0; }

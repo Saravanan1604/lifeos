@@ -96,13 +96,13 @@ function _homeHealth(F) {
     bD = ratio <= 1 ? 'Spending at or under budget pace' : `Spending ${Math.round((ratio - 1) * 100)}% faster than budget pace`;
   }
   parts.push({ n: 'Budget discipline', v: bPts, of: 20, d: bD });
-  // 3. Debt load (25) — EMIs as share of income
-  const emi = (STATE.loans || []).reduce((s, l) => s + (+l.emi || 0), 0);
-  let dPts = 25, dD = 'No loan EMIs';
+  // 3. Debt load (25) — EMIs and loan interest as share of income
+  const emi = debtMonthly();
+  let dPts = 25, dD = 'No loans to pay';
   if (emi > 0) {
     const r = inc > 0 ? emi / inc : 1;
     dPts = r <= 0.2 ? 25 : r >= 0.6 ? 0 : Math.round(25 * (0.6 - r) / 0.4);
-    dD = inc > 0 ? `EMIs are ${Math.round(r * 100)}% of income (healthy ≤ 20%)` : 'EMIs with no income logged';
+    dD = inc > 0 ? `Loans take ${Math.round(r * 100)}% of income (healthy ≤ 20%)` : 'Loans with no income logged';
   }
   parts.push({ n: 'Debt load', v: dPts, of: 25, d: dD });
   // 4. Emergency fund (25) — liquid money ÷ avg monthly spend (last 3 months)

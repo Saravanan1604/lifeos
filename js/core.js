@@ -885,6 +885,7 @@ function _renderPage(page) {
     case 'yearly':       renderYearly();        break;
     case 'investments':  renderInvestments();   break;
     case 'loan-detail':  renderLoanDetail();     break;
+    case 'debt-plan':    renderDebtPlan();       break;
     case 'asset-detail': renderAssetDetail();    break;
     case 'budget':       renderBudget();        break;
     case 'bank-tracker': renderBankTracker();   break;
@@ -930,7 +931,7 @@ function _renderPage(page) {
   const _bnItems = [...document.querySelectorAll('#bottom-nav .bn-item')]
     .filter(el => getComputedStyle(el).display !== 'none');
   // sub-pages light up their parent tab (Analytics = spending/budget/income)
-  const _navKey = ({ smart: 'insights', budget: 'insights', income: 'insights', spending: 'insights', analytics: 'insights' })[page] || page;
+  const _navKey = ({ smart: 'insights', budget: 'insights', income: 'insights', spending: 'insights', analytics: 'insights', 'debt-plan': 'investments' })[page] || page;
   _bnItems.forEach(el => el.classList.toggle('active', el.dataset.page === _navKey));
   const _ind = document.getElementById('bn-indicator');
   if (_ind) {
@@ -1050,7 +1051,7 @@ window.addEventListener('popstate', (e) => {
   if (currentPage === 'category-detail') {
     const target = (typeof _catDetailFrom !== 'undefined' && _catDetailFrom === 'spending') ? 'spending' : (window.__IS_APP ? 'transactions' : 'dashboard');
     navigate(target, true);
-  } else if (currentPage === 'loan-detail' || currentPage === 'asset-detail') {
+  } else if (currentPage === 'loan-detail' || currentPage === 'asset-detail' || currentPage === 'debt-plan') {
     navigate('investments', true);
   } else {
     const HOME = window.__IS_APP ? 'transactions' : 'dashboard';

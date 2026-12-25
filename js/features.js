@@ -34,7 +34,7 @@ const PALETTE_COMMANDS = [
   {icon:'📤',label:'Import CSV / Bank Statement', keys:'import csv upload bank',group:'Tools', fn:()=>{navigate('finance');setTimeout(()=>openCsvImport(),120);}},
   {icon:'💾',label:'Export Transactions CSV',     keys:'export download csv',   group:'Tools', fn:()=>exportTransactionsCSV()},
   {icon:'📱',label:'SIP Calculator',              keys:'sip calculator mutual fund return',group:'Tools',fn:()=>{navigate('investments');setTimeout(()=>openSIPCalculator(),120);}},
-  {icon:'💳',label:'Debt Payoff Planner',         keys:'debt loan emi payoff',  group:'Tools', fn:()=>{navigate('investments');setTimeout(()=>openDebtPlanner(),120);}},
+  {icon:'💳',label:'Debt-free plan',              keys:'debt loan emi payoff planner gold hand interest free',  group:'Tools', fn:()=>{ if (window.__IS_APP) return navigate('debt-plan'); navigate('investments');setTimeout(()=>openDebtPlanner(),120);}},
   {icon:'🧮',label:'Calculator',                  keys:'calculator compute math',group:'Tools',fn:()=>toggleCalculator()},
   {icon:'🌙',label:'Toggle Dark/Light Mode',      keys:'theme dark light mode', group:'Tools', fn:()=>toggleTheme()},
   {icon:'🔄',label:'Manage Recurring Transactions',keys:'recurring repeat auto monthly',group:'Tools',fn:()=>{navigate('finance');setTimeout(()=>openRecurringManager(),120);}},

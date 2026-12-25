@@ -44,7 +44,7 @@ function dataCheckItems() {
   // 1. loans: amount vs what's left
   (STATE.loans || []).forEach(l => {
     const P = +l.principal || 0, outv = typeof _loanOutstanding === 'function' ? _loanOutstanding(l) : +l.outstanding || 0;
-    if (!l.autoCalc && P > 0 && outv > 0 && (outv > P * 1.05 || outv < P * 0.15))
+    if (!l.autoCalc && P > 0 && outv > 0 && (debtOf(l).kind !== 'emi' ? outv > P * 1.6 : outv > P * 1.05 || outv < P * 0.15))   // without an EMI it may have grown by its interest, or be paid back in any part
       add({ key: 'loan:' + l.id + ':' + P + ':' + outv, sev: 'high', ic: 'landmark', t: `${l.name || 'Loan'}: amounts don't match`, s: `Loan amount ${S(P)} but ${S(outv)} left. One may have an extra or missing digit.`, fix: [['Fix in Edit', `openEditLoanModal('${l.id}')`]] });
     if (+l.emi > 0 && outv > 0 && +l.emi > outv * 1.5)
       add({ key: 'emi:' + l.id + ':' + l.emi, sev: 'mid', ic: 'landmark', t: `${l.name || 'Loan'}: EMI bigger than what's left`, s: `EMI ${S(+l.emi)} vs ${S(outv)} left.`, fix: [['Fix in Edit', `openEditLoanModal('${l.id}')`]] });

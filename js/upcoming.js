@@ -47,21 +47,14 @@ function _upcomingItems(days) {
     }
   });
 
-  // Loan EMIs — show only the next EMI due date (not every month in the window).
+  // Loans — show only the next date of each: EMI, monthly interest or the yearly gold loan interest (js/debtplan.js).
   // A loan EMI that is ALSO set up as a recurring payment (same amount within
   // 5%, e.g. "Axis EMI" 38,895 vs loan EMI 39,000) must not be listed twice.
   const _recExp = (STATE.recurring || []).filter(r => r.type !== 'income' && r.enabled !== false);
   (STATE.loans || []).forEach(l => {
-    const emi = +l.emi || 0; if (emi <= 0) return;
-    if (_recExp.some(r => Math.abs((+r.amount || 0) - emi) <= emi * 0.05)) return;
-    const start = l.startDate ? new Date(l.startDate + 'T00:00:00') : null;
-    const dom = (start && !isNaN(start)) ? Math.min(start.getDate(), 28) : 1;
-    let probe = new Date(t.getFullYear(), t.getMonth(), dom);
-    let guard = 0;
-    while (probe < t && guard < 3) { probe.setMonth(probe.getMonth() + 1); guard++; }
-    if (_ymdLocal(probe) <= horizonS) {
-      items.push({ date: _ymdLocal(probe), amount: emi, name: (l.name || l.type || 'Loan') + ' EMI', category: 'EMI', sub: 'Loan EMI', kind: 'emi' });
-    }
+    const d = loanDues(l, todayS, horizonS)[0];
+    if (!d || _recExp.some(r => Math.abs((+r.amount || 0) - d.amount) <= d.amount * 0.05)) return;
+    items.push({ ...d, category: 'EMI', kind: 'emi' });
   });
 
   return items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
