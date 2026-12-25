@@ -2477,6 +2477,8 @@ function padSave() {
   } else {
     const newTx = { id: genId(), type: _pad.type, amount, date: _pad.date, time: _pad.time, category: _pad.category, icon, description: _pad.notes, subcategory: _pad.subcategory, tag: _pad.tag || '', source: _pad.source, receipt: _pad.receipt, createdAt: new Date().toISOString() };
     STATE.transactions = STATE.transactions || [];
+    if (!_pad.dup && !_pad.repeat && !_pad.tfId && dupeAsk(newTx, old => { _pad.dup = old; padSave(); }, _padDone)) return;   // maybe you have it already (js/dupes.js)
+    if (_pad.dup) dupeSay(_pad.dup, newTx, false);
     STATE.transactions.unshift(newTx);
     _applyTxToAccount(newTx);
     // register a recurring rule if Repeat was chosen (linked to this tx)
@@ -2498,8 +2500,11 @@ function padSave() {
   if (_pad.type !== 'income' && typeof _budgetAlertCheck === 'function') _budgetAlertCheck(_pad.category);
   if (_pad.type !== 'income' && typeof _unusualCheck === 'function') { const _lt = _pad.mode === 'edit' ? (STATE.transactions || []).find(t => t.id === _pad.id) : (STATE.transactions || [])[0]; if (_lt) _unusualCheck(_lt); }
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
-  padClose();
   if (window.__IS_APP && typeof successBurst === 'function') successBurst(); else toast('Saved ✅', 'success');
+  _padDone();
+}
+function _padDone() {
+  padClose();
   // Re-render whichever page the user was on (don't force them to Records).
   if (window.__IS_APP) {
     if (typeof navigate === 'function') navigate(currentPage || 'transactions', true);
@@ -3892,8 +3897,6 @@ function openAddTxModal(defaultType) {
   document.querySelector('#modal-overlay .modal-box')?.classList.add('modal-fullscreen');
 }
 
-let _pendingTx = null; // holds values while duplicate-confirmation modal is open
-
 function saveTx() {
   const type = document.getElementById('tx-type').value;
   const amount = parseFloat(document.getElementById('tx-amount').value);
@@ -3914,35 +3917,17 @@ function saveTx() {
     const t = addTransfer({ from: own._m.from, to: own._m.to, kind: own._m.kind, amount, date, time, note: description }); if (!own._m.sure) ownLearn(description, type === 'income' ? t.from : t.to);
     saveState(); closeModal(); toast(`${_tfWord(t)}: not counted as ${type === 'income' ? 'income' : 'an expense'} ✓`, 'success'); refreshFinancePage(); return;
   }
-  const dupe = _findDuplicate(amount, date, description, null);
-  if (dupe) {
-    _pendingTx = { type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn };
-    openModal('⚠️ Possible Duplicate', `
-      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">A similar transaction already exists:</p>
-      <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:13px">
-        <strong>${esc(dupe.description || dupe.category)}</strong><br/>
-        <span style="color:var(--text3)">${esc(dupe.category)} · ${fmtDate(dupe.date)}</span><br/>
-        <span style="color:#ef4444;font-weight:700">${dupe.type === 'income' ? '+' : '-'}${fmt(dupe.amount)}</span>
-      </div>
-      <p style="font-size:12px;color:var(--text3);margin-bottom:16px">Is this a double entry or a new transaction?</p>
-      <div class="modal-actions">
-        <button class="btn-secondary" onclick="closeModal()">Cancel (don't save)</button>
-        <button class="btn-primary" onclick="confirmSaveTx()">Save Anyway</button>
-      </div>`);
-    return;
-  }
-  _commitTx({ type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn });
-}
-
-function confirmSaveTx() {
-  if (_pendingTx) { _commitTx(_pendingTx); _pendingTx = null; }
+  const tx = { type, amount, date, category, icon, description, source, subcategory, frequency, time, receipt, learn };
+  if (!frequency && dupeAsk(tx, old => _commitTx({ ...tx, notDup: old }), () => { closeModal(); refreshFinancePage(); })) return;
+  _commitTx(tx);
 }
 
 function _commitTx(tx) {
   STATE.transactions = STATE.transactions || [];
-  const frequency = tx.frequency || '', learn = tx.learn;
-  delete tx.frequency; delete tx.learn;
+  const frequency = tx.frequency || '', learn = tx.learn, notDup = tx.notDup;
+  delete tx.frequency; delete tx.learn; delete tx.notDup;
   const newTx = { id: genId(), ...tx, createdAt: new Date().toISOString() };
+  if (notDup) dupeSay(notDup, newTx, false);
   STATE.transactions.unshift(newTx);
   _applyTxToAccount(newTx);
   if (learn && newTx.description && !/^others?$/i.test(newTx.category || '')) applyCategoryToSameName(newTx.description, newTx.category, newTx.id, true);
@@ -4171,23 +4156,6 @@ function _editTxInAccount(tx, edit) {
   edit();
   if (money(old) === money(tx)) Object.values(_ACCT).forEach(K => (STATE[K.hist] || []).forEach(h => { if (h.txId === tx.id) h.note = _acctNote(tx); }));
   else if (_reverseTxFromAccount(old) || (old.source || '') !== (tx.source || '')) _applyTxToAccount(tx);   // an imported entry that never touched the balance still doesn't
-}
-
-// ===== DOUBLE-ENTRY / DUPLICATE DETECTION =====
-
-function _findDuplicate(amount, date, description, excludeId) {
-  const txns = STATE.transactions || [];
-  const targetDate = new Date(date);
-  return txns.find(t => {
-    if (excludeId && t.id === excludeId) return false;
-    if (t.amount !== amount) return false;
-    const d = new Date(t.date);
-    const dayDiff = Math.abs((targetDate - d) / 86400000);
-    if (dayDiff > 1) return false;
-    if (description && t.description && t.description.toLowerCase() === description.toLowerCase()) return true;
-    if (!description || !t.description) return dayDiff === 0; // same day + same amount = suspect
-    return false;
-  }) || null;
 }
 
 // ===== ACCOUNT SOURCE HELPERS =====
@@ -4664,14 +4632,15 @@ function _impRows(p) {   // the numbers of the rows that are still in the list
 }
 function _impCard(p, r, i, removeFn, sumFn, extra) {
   return `<div id="${_IMP[p][0]}${i}" class="imp">
-    <div class="imp-a"><input type="text" class="form-input imp-name" id="${p}-desc-${i}" value="${esc(r.description)}" placeholder="Name" aria-label="Name" onchange="_impGuess('${p}',${i})"/>
+    <div class="imp-a"><input type="text" class="form-input imp-name" id="${p}-desc-${i}" value="${esc(r.description)}" placeholder="Name" aria-label="Name" onchange="_impGuess('${p}',${i});${sumFn}()"/>
       <button class="imp-x" onclick="${removeFn}(${i})" aria-label="Leave this one out"><i data-lucide="x"></i></button></div>
     <div class="imp-b"><input type="number" class="form-input" id="${p}-amount-${i}" value="${r.amount}" step="0.01" min="0" aria-label="Amount" oninput="${sumFn}()"/>
       <select class="form-input" id="${p}-type-${i}" data-dir="${r.type}" aria-label="Type" onchange="_impType('${p}',${i});${sumFn}()">
         <option value="expense" ${r.type === 'expense' ? 'selected' : ''}>Expense</option><option value="income" ${r.type === 'income' ? 'selected' : ''}>Income</option><option value="transfer">Transfer</option></select></div>
     <div class="imp-b"><select class="form-input imp-cat" id="${p}-cat-${i}" aria-label="Category" onchange="_impPick('${p}',${i})">${_makeSrCatOptions(r.category, r.type)}</select>
-      <input type="date" class="form-input imp-date" id="${p}-date-${i}" value="${r.date}" aria-label="Date"/></div>
+      <input type="date" class="form-input imp-date" id="${p}-date-${i}" value="${r.date}" aria-label="Date" onchange="${sumFn}()"/></div>
     <div class="imp-own" id="${p}-own-${i}" style="display:none"></div>
+    <div class="imp-own imp-dup" id="${p}-dup-${i}" style="display:none"></div>
     ${extra || ''}</div>`;
 }
 function _impGuess(p, i) {
@@ -4699,8 +4668,8 @@ function _impPick(p, i) {
 }
 // "38 of 42 have a category", and one tap jumps to the next one that is still in Other
 function _impCount(p) {
-  const rows = _impRows(p), el = document.getElementById(_IMP[p][1] + '-sorted');
-  const left = rows.filter(i => { const o = /^other/i.test(_impEl(p, 'cat', i).value); document.getElementById(_IMP[p][0] + i).classList.toggle('todo', o); return o; });
+  const all = _impRows(p), rows = all.filter(i => !_impOut(p, i)), el = document.getElementById(_IMP[p][1] + '-sorted');
+  const left = all.filter(i => { const o = !_impOut(p, i) && /^other/i.test(_impEl(p, 'cat', i).value); document.getElementById(_IMP[p][0] + i).classList.toggle('todo', o); return o; });
   if (el) el.innerHTML = !rows.length ? '' : left.length ? `<span><b>${rows.length - left.length} of ${rows.length}</b> have a category</span><button type="button" onclick="_impNext('${p}')">${left.length} left to choose</button>` : `<span><b>All ${rows.length}</b> have a category ✓</span>`;
 }
 let _impAt = -1;
@@ -4711,14 +4680,17 @@ function _impNext(p) {
 }
 // The rows as entries ready to save. What you picked by hand is remembered for next time.
 function _impCollect(p, dateFn) {
-  const cats = getAllCategories(), out = []; _impMoves = [];
+  const cats = getAllCategories(), out = []; _impMoves = []; _impSame = 0;
   _impRows(p).forEach(i => {
+    const dup = _impBox(p, i)._dup; if (dup && dup.same) { _impSame++; return dupeKnown(dup); }   // it is in your list already (js/dupes.js)
     const sel = _impEl(p, 'cat', i), category = sel.value, description = _impEl(p, 'desc', i).value.trim(), amount = parseFloat(_impEl(p, 'amount', i).value);
     if (!amount || amount <= 0) return;
     if (sel.dataset.tf) return _impMove(p, i, amount, dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), description);
     if (sel._own && _impEl(p, 'type', i).dataset.hand) { const r = _impRow(p, i); ownLearn(r.raw || description, 'no', r.shown === description ? r.description : description); }   // you said it is not yours
     if (sel.dataset.picked && description && !/^other/i.test(category)) setCategoryRule(description, category);
-    out.push({ id: genId(), type: _impEl(p, 'type', i).value, amount, date: dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), category, icon: cats.find(c => c.name === category)?.icon || '💳', description, createdAt: new Date().toISOString() });
+    const r = _impRow(p, i), ref = r.ref || _dpRef(r.raw);
+    out.push({ id: genId(), type: _impEl(p, 'type', i).value, amount, date: dateFn ? dateFn() : _impEl(p, 'date', i).value || today(), category, icon: cats.find(c => c.name === category)?.icon || '💳', description, via: _IMP[p][1], ...(ref ? { ref } : {}), createdAt: new Date().toISOString() });
+    if (dup && !dup.h.b._row) dupeSay(dup.h.b, out[out.length - 1], false);   // you said it is a new one
   });
   return out;
 }
@@ -4755,21 +4727,10 @@ function showSmsStatus(msg, type) {
 }
 
 function saveAllParsedSms() {
-  const toSave = _impCollect('sr'), moved = _impSaveMoves();
-
-  if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
-
+  if (_impAsk('sr', saveAllParsedSms)) return;
+  const fresh = _impCollect('sr'), moved = _impSaveMoves() + _impKnownText();
+  if (!fresh.length && !moved) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
-  // ── De-duplication: skip any parsed tx that already exists (same type + amount
-  //    + date, regardless of description) so re-scanning old SMS won't double-add.
-  const existsAlready = (tx) => (STATE.transactions || []).some(t =>
-    t.type === tx.type &&
-    Math.abs((+t.amount || 0) - (+tx.amount || 0)) < 0.01 &&
-    (t.date || '').slice(0, 10) === tx.date);
-  let dupes = 0;
-  const fresh = toSave.filter(tx => { if (existsAlready(tx)) { dupes++; return false; } return true; });
-
-  if (!fresh.length && !moved) { closeModal(); toast(`All ${dupes} transaction${dupes>1?'s':''} already exist — nothing added`, 'info'); return; }
 
   // Prepend newest-first (reverse so the first SMS in the list ends up first in array)
   [...fresh].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -4781,8 +4742,7 @@ function saveAllParsedSms() {
   closeModal();
   const expTotal = fresh.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
   const incTotal = fresh.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
-  let summary = `${fresh.length} transaction${fresh.length>1?'s':''} saved!`;
-  if (dupes > 0) summary += ` (${dupes} duplicate${dupes>1?'s':''} skipped)`;
+  let summary = `${fresh.length} transaction${fresh.length === 1 ? '' : 's'} saved!`;
   if (expTotal > 0) summary += ` Expense: ${fmt(expTotal)}`;
   if (incTotal > 0) summary += ` Income: ${fmt(incTotal)}`;
   toast(summary + moved + ' 🎉', 'success');
@@ -7990,7 +7950,8 @@ function removeCsvResult(i) {
 function updateCsvSummary() { const h = _impTotals('cv'), el = document.getElementById('csv-summary'); if (el) el.innerHTML = h || '<span style="color:var(--text3)">No transactions selected</span>'; }
 
 function saveAllCsvTx() {
-  const toSave = _impCollect('cv'), moved = _impSaveMoves();
+  if (_impAsk('cv', saveAllCsvTx)) return;
+  const toSave = _impCollect('cv'), moved = _impSaveMoves() + _impKnownText();
   if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -7999,7 +7960,7 @@ function saveAllCsvTx() {
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from CSV! 🎉` + moved, 'success');
+  toast(`${toSave.length} transaction${toSave.length === 1 ? '' : 's'} imported from CSV! 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true); else refreshFinancePage();
 }
 
@@ -8049,7 +8010,8 @@ function addBulkRow() {
       <input type="text" class="form-input" id="br-desc-${i}" placeholder="What for? e.g. KFC" oninput="_impGuess('br',${i});updateBulkSummary()" style="font-size:12px;padding:4px 8px"/>
       <select class="form-input" id="br-cat-${i}" onchange="_impPick('br',${i})" style="font-size:12px;padding:4px 8px">${_makeSrCatOptions('', 'expense')}</select>
     </div>
-    <div class="imp-own" id="br-own-${i}" style="display:none"></div>`;
+    <div class="imp-own" id="br-own-${i}" style="display:none"></div>
+    <div class="imp-own imp-dup" id="br-dup-${i}" style="display:none"></div>`;
   wrap.appendChild(div);
 }
 
@@ -8060,14 +8022,15 @@ function removeBulkRow(i) {
 }
 
 function updateBulkRowDates() {
-  // date is shared — nothing per-row to update, but keep hook for future use
+  updateBulkSummary();   // another day: other entries may be the same payment
 }
 
 function updateBulkSummary() { const h = _impTotals('br'), el = document.getElementById('bulk-summary'); if (el) { el.innerHTML = h; el.style.display = h ? '' : 'none'; } }
 
 function saveBulkEntries() {
+  if (_impAsk('br', saveBulkEntries)) return;
   const date = document.getElementById('bulk-date')?.value || today();
-  const toSave = _impCollect('br', () => date), moved = _impSaveMoves();
+  const toSave = _impCollect('br', () => date), moved = _impSaveMoves() + _impKnownText();
   if (!toSave.length && !moved) { toast('Add at least one valid amount', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -8076,7 +8039,7 @@ function saveBulkEntries() {
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} saved! +${toSave.length * 10} XP 🎉` + moved, 'success');
+  toast(`${toSave.length} transaction${toSave.length === 1 ? '' : 's'} saved! +${toSave.length * 10} XP 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true); else refreshFinancePage();
 }
 
@@ -8382,10 +8345,10 @@ function _parsePdfAsTable(text) {
     return { type, amount: r.amount, date: r.date, description, category: (autoCategory(description, type) || autoCategory(r.name, type) || { cat: autoCatName('', type) }).cat, raw: r.name, _k: r.bal };
   });
 
-  // The same row twice (a page header repeats it)
+  // The same row twice (a page header repeats it). Two teas on one day have another balance or bank number.
   const seen = new Set();
   return results.filter(r => {
-    const key = `${r.amount}|${r.date}|${r.description}|${r._k}`;
+    const key = `${r.amount}|${r.date}|${r.description}|${r._k ?? r.raw}`;
     delete r._k;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -8485,13 +8448,15 @@ function _parseUpiStatementPdf(text) {
     for (let j = i + 1; j < Math.min(lines.length, i + 7) && !me && !TX_RE.test(lines[j]); j++) me = (lines[j].match(/(?:paid by|paid from|debited from|credited to)\s+(.+)$/i) || [])[1] || '';
     me = me && _tfTokens(me, _tfAccounts()).find(t => t.m && t.m.a);
 
-    results.push({ type, amount, date, description: merchant, category, raw: action + ' ' + merchant, me: me ? me.m.a.ref : '', _txId: txId });
+    let ref = '';   // the bank's number: the same payment has it in your bank's statement and SMS
+    for (let j = i; j < Math.min(lines.length, i + 7) && !ref && (j === i || !TX_RE.test(lines[j])); j++) if (/utr|rrn|upi/i.test(lines[j])) ref = _dpRef(lines[j]);
+    results.push({ type, amount, date, description: merchant, category, raw: action + ' ' + merchant, ref, me: me ? me.m.a.ref : '', _txId: txId });
   }
 
-  // Dedupe by Transaction ID when available, otherwise by amount|date|description
+  // Dedupe by Transaction ID or the bank's number when available, otherwise by amount|date|description
   const seen = new Set();
   return results.filter(r => {
-    const key = r._txId || `${r.amount}|${r.date}|${r.description}`;
+    const key = r._txId || r.ref || `${r.amount}|${r.date}|${r.description}`;
     if (seen.has(key)) return false;
     seen.add(key);
     delete r._txId;
@@ -8594,7 +8559,8 @@ function fixPdfAmount(i, val) {
 function updatePdfSummary() { const h = _impTotals('pf'), el = document.getElementById('pdf-summary'); if (el) el.innerHTML = h || '<span style="color:var(--text3)">No transactions selected</span>'; }
 
 function saveAllPdfTx() {
-  const toSave = _impCollect('pf'), moved = _impSaveMoves();
+  if (_impAsk('pf', saveAllPdfTx)) return;
+  const toSave = _impCollect('pf'), moved = _impSaveMoves() + _impKnownText();
   if (!toSave.length && !moved) { toast('No valid transactions to save', 'error'); return; }
   STATE.transactions = STATE.transactions || [];
   [...toSave].reverse().forEach(tx => STATE.transactions.unshift(tx));
@@ -8603,7 +8569,7 @@ function saveAllPdfTx() {
   if (typeof autoSyncGoals === 'function') autoSyncGoals();
   closeModal();
   if (typeof padClose === 'function') padClose();
-  toast(`${toSave.length} transaction${toSave.length>1?'s':''} imported from PDF! 🎉` + moved, 'success');
+  toast(`${toSave.length} transaction${toSave.length === 1 ? '' : 's'} imported from PDF! 🎉` + moved, 'success');
   if (window.__IS_APP && typeof navigate === 'function') navigate(currentPage || 'transactions', true);
   else refreshFinancePage();
 }

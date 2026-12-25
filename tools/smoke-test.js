@@ -66,6 +66,11 @@ const IGNORE = /onrender|googlesyndication|accounts\.google|gsi|Failed to fetch|
       if (r.text < 20) problems.push(`${mode} · ${pg}: page is blank`);
       if (kind === 'app' && r.wide > 4) problems.push(`${mode} · ${pg}: scrolls sideways by ${r.wide}px`);
     }
+    // The PIN screen must cover everything, also the "Good morning" pop-up that comes a second later (build 755)
+    await page.evaluate(() => { localStorage.setItem('lifeos_lock_on', '1'); localStorage.setItem('lifeos_lock_type', 'pin'); localStorage.setItem('lifeos_pin', _hashPin('1234')); Object.keys(localStorage).filter(k => /^lifeos_digest_/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); });
+    current = 'PIN screen'; await page.reload(); await page.waitForTimeout(2500);
+    const top = await page.evaluate(() => [[.5, .5], [.5, .15], [.5, .85], [.05, .05]].every(([x, y]) => { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); return e && e.closest('#app-lock'); }));
+    if (!top) problems.push(`${mode} · something is shown above the PIN screen`);
     console.log(`✓ checked ${PAGES.length} pages in ${mode}`);
     await ctx.close();
   }

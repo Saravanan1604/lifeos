@@ -2139,7 +2139,7 @@ html.is-app #bottom-nav .bn-item {
 #app-lock {
   position: fixed;
   inset: 0;
-  z-index: 2147483646;
+  z-index: 2147483647;   /* above the pop-ups (#modal-overlay comes earlier in the page) */
   display: none;
   align-items: center;
   justify-content: center;
@@ -17205,3 +17205,42 @@ html.is-app body:not(#_cx):not(#_cy) .own-to button { min-height: 44px !importan
 html.is-app body:not(#_cx):not(#_cy) .own-r { font-size: 15px; } html.is-app body:not(#_cx):not(#_cy) .own-r.exp { color: var(--cx-exp); } html.is-app body:not(#_cx):not(#_cy) .own-r.inc { color: var(--cx-inc); }
 html.is-app body:not(#_cx):not(#_cy) .own-foot { position: sticky; bottom: -18px; z-index: 3; margin: 8px 0 -18px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--cx-line); background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
 html.is-app body:not(#_cx):not(#_cy) .own-foot button { flex: 0 0 auto; width: auto !important; min-height: 48px !important; padding: 0 24px !important; margin: 0 !important; }
+
+/* ============================================================
+   build 755: the same payment saved twice. A sheet from the bottom
+   on the phone, a window in the middle on a PC; both entries side
+   by side, what is different in colour
+   ============================================================ */
+html.is-app body:not(#_cx):not(#_cy) .imp-own.imp-dup svg { color: var(--cx-warn, #b45309); }
+html.is-app body:not(#_cx):not(#_cy) .imp-own.imp-dup button.no { background: var(--cx-chip); border: none; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .imp-own.imp-dup b { color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .imp.dup-out { border-style: dashed; box-shadow: none; }
+html.is-app:not(.is-desk) body:not(#_cx):not(#_cy) #dp-sheet { align-items: flex-end; padding: 0; }
+html.is-app body:not(#_cx):not(#_cy) #dp-sheet { background: rgba(8, 12, 20, .58); }
+html.is-app body:not(#_cx):not(#_cy) .dp-box { border: none; border-radius: 24px; background: var(--cx-bg); color: var(--cx-ink); box-shadow: 0 -18px 50px -20px rgba(0,0,0,.45); animation: dpUp .24s cubic-bezier(.2,.8,.2,1); }
+html.is-app:not(.is-desk) body:not(#_cx):not(#_cy) .dp-box { max-width: none; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+@keyframes dpUp { from { transform: translateY(28px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.is-app body:not(#_cx):not(#_cy) .dp-box { animation: none; } }
+html.is-app body:not(#_cx):not(#_cy) .dp-hd { padding: 18px 16px 12px; }
+html.is-app body:not(#_cx):not(#_cy) .dp-hd b { font-size: 19px; font-weight: 800; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-hd small { font-size: 13.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dp-ic { width: 44px; height: 44px; border-radius: 14px; background: var(--cx-warn, #b45309); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .dp-x { width: 44px; height: 44px; min-height: 0 !important; padding: 0; display: grid; place-items: center; background: var(--cx-chip); color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-x svg { width: 20px; height: 20px; }
+html.is-app body:not(#_cx):not(#_cy) .dp-c { padding: 14px; border: 1px solid var(--cx-line); border-radius: 20px; background: var(--cx-card); box-shadow: var(--cx-shadow); }
+html.is-app body:not(#_cx):not(#_cy) .dp-top b { font-size: 21px; font-weight: 800; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-top span { font-size: 13px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e { min-height: 0 !important; white-space: normal !important; align-items: stretch !important; justify-content: flex-start !important; text-align: left !important; padding: 12px; border: 2px solid var(--cx-line); border-radius: 16px; background: var(--cx-chip); color: var(--cx-ink); box-shadow: none; }
+html.is-app body:not(#_cx):not(#_cy) .dp-e em { font-size: 12.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e b { font-size: 15.5px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e span { font-size: 14px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e small { font-size: 12.5px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e .df { color: var(--cx-warn, #b45309); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e.on { border-color: var(--cx-inc); background: color-mix(in srgb, var(--cx-inc) 10%, var(--cx-card)); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e.on em { color: var(--cx-inc); }
+html.is-app body:not(#_cx):not(#_cy) .dp-e.off em { color: var(--cx-exp); }
+html.is-app body:not(#_cx):not(#_cy) .dp-more { font-size: 13px; color: var(--cx-ink2); }
+html.is-app body:not(#_cx):not(#_cy) .dp-ans button, html.is-app body:not(#_cx):not(#_cy) .dp-all button { min-height: 48px !important; padding: 0 8px; border: 1px solid var(--cx-line); border-radius: 14px; background: var(--cx-card); color: var(--cx-ink); font-size: 14.5px; font-weight: 700; }
+html.is-app body:not(#_cx):not(#_cy) .dp-ans button.on { background: var(--cx-pri); border-color: var(--cx-pri); color: #fff; }
+html.is-app body:not(#_cx):not(#_cy) .dp-ft { padding: 12px 16px 14px; border-top: 1px solid var(--cx-line); background: var(--cx-card); font-size: 14px; color: var(--cx-ink); }
+html.is-app body:not(#_cx):not(#_cy) .dp-go { min-height: 50px !important; padding: 0 22px; border-radius: 16px; background: var(--cx-pri); color: #fff; font-size: 15px; }

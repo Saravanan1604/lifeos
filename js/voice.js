@@ -940,13 +940,17 @@ function handleVoiceTranscript(raw) {
     return;
   }
   if (tx && typeof _commitTx === 'function') {
-    _commitTx(tx);
-    const sym = (STATE.settings && STATE.settings.currency) || '₹';
-    const verb = tx.type === 'income' ? 'Income' : 'Expense';
-    const msg = `${tx.icon} ${verb} ${sym}${tx.amount} · ${tx.category}`;
-    if (typeof toast === 'function') toast(`🎙️ ${msg}`, 'success');
-    _speak(`Added ${tx.type} ${tx.amount} ${tx.category}`);
-    if (typeof currentPage !== 'undefined' && currentPage === 'finance' && typeof navigate === 'function') navigate('finance', true);
+    const save = old => {
+      _commitTx({ ...tx, notDup: old });
+      const sym = (STATE.settings && STATE.settings.currency) || '₹';
+      const verb = tx.type === 'income' ? 'Income' : 'Expense';
+      const msg = `${tx.icon} ${verb} ${sym}${tx.amount} · ${tx.category}`;
+      if (typeof toast === 'function') toast(`🎙️ ${msg}`, 'success');
+      _speak(`Added ${tx.type} ${tx.amount} ${tx.category}`);
+      if (typeof currentPage !== 'undefined' && currentPage === 'finance' && typeof navigate === 'function') navigate('finance', true);
+    };
+    if (dupeAsk(tx, save, () => navigate(currentPage, true))) _speak('This may be in your list already. Please check.');
+    else save();
     return;
   }
 

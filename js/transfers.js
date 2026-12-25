@@ -356,6 +356,7 @@ function _impOwn(p, i) {   // what the row is, by the bank's own text (or by the
   return m;
 }
 function _impOwnAll(p) {   // right after the list is drawn: own transfers get their type, both accounts and a clear name
+  _dpSavedIx = null;
   _impRows(p).forEach(i => { const m = _impOwn(p, i), r = _impRow(p, i); if (!m) return; if (m.sure && r.raw) r.shown = _impEl(p, 'desc', i).value = _tfTitle(m); _impGuess(p, i); });
 }
 function _impOwnLine(p, i) {   // the line under a row
@@ -389,12 +390,13 @@ function _impSaveMoves() {   // → " · 3 own transfers, not counted" for the m
   return ` · ${all} own transfer${all > 1 ? 's' : ''}, not counted${n.known ? ` (${n.known} already there)` : ''}`;
 }
 function _impTotals(p) {
-  const sum = { expense: 0, income: 0, transfer: 0 }; let n = 0;
-  _impRows(p).forEach(i => { const a = parseFloat(_impEl(p, 'amount', i).value) || 0; if (p === 'br' && !a) return; sum[_impEl(p, 'type', i).value] += a; n++; });
+  const sum = { expense: 0, income: 0, transfer: 0 }; let n = 0, same = 0;
+  _impDupes(p);
+  _impRows(p).forEach(i => { if (_impOut(p, i)) { same++; return; } const a = parseFloat(_impEl(p, 'amount', i).value) || 0; if (p === 'br' && !a) return; sum[_impEl(p, 'type', i).value] += a; n++; });
   _impCount(p);
-  if (!n) return '';
+  if (!n && !same) return '';
   const part = (c, s) => `<span class="imp-sum" style="color:${c}">${s}</span>`;
-  return [sum.expense && part('#ef4444', '💸 Expense: ' + fmt(sum.expense)), sum.income && part('#10b981', '💰 Income: ' + fmt(sum.income)), sum.transfer && part('var(--text2)', '⇄ Own money: ' + fmt(sum.transfer)), part('var(--text2)', `${n} transaction${n > 1 ? 's' : ''}`)].filter(Boolean).join(' ');
+  return [sum.expense && part('#ef4444', '💸 Expense: ' + fmt(sum.expense)), sum.income && part('#10b981', '💰 Income: ' + fmt(sum.income)), sum.transfer && part('var(--text2)', '⇄ Own money: ' + fmt(sum.transfer)), part('var(--text2)', `${n} transaction${n === 1 ? '' : 's'}`), same && part('var(--text2)', `${same} already in your list`)].filter(Boolean).join(' ');
 }
 
 // ── entries from before: own transfers and card bills that were saved as expense or income ──

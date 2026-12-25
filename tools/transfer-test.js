@@ -56,8 +56,8 @@ const CASES = {
     const { ev, close } = await open(b);
     for (const w of OWN) eq(`"${w}" is not spending`, await ev(w => { const a = T(); typeNote(w, 'expense'); const z = T(); return [z[0] - a[0], z[1] - a[1], z[2] - a[2]]; }, w), [0, 0, 1]);
     for (const w of ['from SBI', 'Received from my SBI account', 'transfer from SBI', 'SBI to ICICI']) eq(`"${w}" is not income`, await ev(w => { const a = T(); typeNote(w, 'income'); const z = T(); return [z[0] - a[0], z[1] - a[1], z[2] - a[2]]; }, w), [0, 0, 1]);
-    for (const w of REAL) eq(`"${w}" is spending`, await ev(w => { const a = T(); typeNote(w, 'expense'); const z = T(); return [z[0] - a[0], z[2] - a[2]]; }, w), [100, 0]);
-    for (const w of ['Salary', 'From Kumar', 'Amazon refund', 'SBI FD interest', 'Interest SBI']) eq(`"${w}" is income`, await ev(w => { const a = T(); typeNote(w, 'income'); const z = T(); return [z[1] - a[1], z[2] - a[2]]; }, w), [100, 0]);
+    for (const w of REAL) eq(`"${w}" is spending`, await ev(w => { STATE.transactions = []; const a = T(); typeNote(w, 'expense'); const z = T(); return [z[0] - a[0], z[2] - a[2]]; }, w), [100, 0]);
+    for (const w of ['Salary', 'From Kumar', 'Amazon refund', 'SBI FD interest', 'Interest SBI']) eq(`"${w}" is income`, await ev(w => { STATE.transactions = []; const a = T(); typeNote(w, 'income'); const z = T(); return [z[1] - a[1], z[2] - a[2]]; }, w), [100, 0]);
     await close();
   },
   async screen(b) {   // the add screen with real taps and keys

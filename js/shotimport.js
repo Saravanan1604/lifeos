@@ -86,34 +86,44 @@ function shotImportRead() {
   if (!rows.length) { toast("Couldn't find any entries — paste Gemini's whole reply", 'error'); return; }
   const cats = typeof getAllCategories === 'function' ? getAllCategories() : [], accs = _siAccounts();
   const catOk = (n, type) => cats.find(c => c.name.toLowerCase() === (n || '').toLowerCase() && (c.type === 'both' || c.type === type || !c.type));
-  const tx = STATE.transactions || [];
+  _dpSavedIx = null;
   _si.rows = rows.map(r => {
     const g = autoCategory(r.name, r.type), said = catOk(r.category, r.type);
     const c = (g && g.by === 'you' && catOk(g.cat, r.type)) || (said && !/^other/i.test(said.name) ? said : null) || (g && catOk(g.cat, r.type));   // your own choice, then Gemini's, then the shop list
     const acc = accs.find(a => r.account && (a.l.toLowerCase().includes(r.account.toLowerCase()) || r.account.toLowerCase().includes(a.l.toLowerCase().replace(' card', ''))));
-    const dup = tx.some(t => Money.day(t) === r.date && Math.abs(Money.amt(t) - r.amount) < 0.01 && (t.type === 'income') === (r.type === 'income'));
     const m = ownMove(r.name, r.type, { source: acc ? acc.v : '' });   // your own money moving (js/transfers.js)
-    return { ...r, category: c ? c.name : (r.type === 'income' ? 'Other Income' : 'Other'), source: acc ? acc.v : '', dup, on: !dup, ask: m, own: m && m.sure ? { ...m } : null };
+    return { ...r, category: c ? c.name : (r.type === 'income' ? 'Other Income' : 'Other'), source: acc ? acc.v : '', on: true, ask: m, own: m && m.sure ? { ...m } : null };
   });
   _siReview();
 }
 
+function _siDupes() {   // rows that may be in your list already (js/dupes.js)
+  const rows = _si.rows.filter(r => !r.own).map(r => ({ _row: true, r, via: 'screenshot', type: r.type, amount: r.amount, date: r.date, description: r.name, category: r.category, source: r.source })), hit = new Map(dupeMatch(rows).map(h => [h.a.r, h]));
+  _si.rows.forEach(r => { const was = r.dup; r.dup = _dpState(was, hit.get(r)); if (r.dup && (!was || was.same !== r.dup.same)) r.on = !r.dup.same; else if (was && !r.dup && was.same) r.on = true; });
+}
+function _siSame(i, same) {   // the same two names in the other rows follow
+  const k = _dpPick(_si.rows[i].dup);
+  _si.rows.forEach((r, j) => { if (r.dup && (j === i || (k && !r.dup.said && r.dup.h.n < 3 && _dpPick(r.dup) === k))) { Object.assign(r.dup, { same, said: true }); r.on = !same; } });
+  _siReview();
+}
 function _siReview() {
+  _siDupes();
   const cats = typeof getAllCategories === 'function' ? getAllCategories() : [], accs = _siAccounts();
   const sel = _si.rows.filter(r => r.on), sum = inc => sel.filter(r => !r.own && (r.type === 'income') === inc).reduce((s, r) => s + r.amount, 0), out = sum(false), inn = sum(true);
-  const dups = _si.rows.filter(r => r.dup).length;
-  const row = (r, i) => `<div class="si-r ${r.on ? '' : 'off'} ${r.dup ? 'dup' : ''}">
-    <label class="si-ck"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="_si.rows[${i}].on=this.checked;_siReview()"><span></span></label>
+  const dups = _si.rows.filter(r => r.dup && r.dup.same).length;
+  const row = (r, i) => `<div class="si-r ${r.on ? '' : 'off'}">
+    <label class="si-ck"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="_si.rows[${i}].on=this.checked;${r.dup && r.dup.same ? `_siSame(${i},false)` : '_siReview()'}"><span></span></label>
     <div class="si-m">
       <div class="si-t"><b>${_siE(r.name)}</b><button class="si-amt ${r.own ? 'own' : r.type}" onclick="_siFlip(${i})" title="Tap to switch expense / income">${r.own ? '⇄ ' : r.type === 'income' ? '+' : '−'}${fmt(r.amount)}</button></div>
-      <small>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.dup ? ' · <em>already in your records?</em>' : ''}${r.own ? ' · own money, not counted' : ''}</small>
+      <small>${new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}${r.own ? ' · own money, not counted' : ''}</small>
       ${r.ask && !r.own && !r.said ? `<div class="imp-own"><i data-lucide="arrow-left-right"></i><span>${r.ask.kind === 'card' ? 'Your card bill?' : 'Your own account?'}</span><button onclick="_siPick(${i},'own')">Yes, don't count</button></div>` : ''}
+      ${r.dup ? `<div class="imp-own imp-dup">${_dpLine(r.dup, same => `_siSame(${i},${same})`)}</div>` : ''}
       <div class="si-sel">${r.own ? `<select aria-label="Other account" onchange="_siEnd(${i},this.value)">${_tfOptions(r.own[r.type === 'income' ? 'from' : 'to'], 'Other account')}<option value="no">Not a transfer</option></select>` : `<select onchange="_siPick(${i},this.value)">${cats.filter(c => c.type === 'both' || c.type === r.type || !c.type).map(c => `<option ${c.name === r.category ? 'selected' : ''}>${_siE(c.name)}</option>`).join('')}<option value="own">⇄ Own transfer</option></select>`}
-        <select onchange="_si.rows[${i}].source=this.value"><option value="">No account</option>${accs.map(a => `<option value="${a.v}" ${a.v === r.source ? 'selected' : ''}>${_siE(a.l)}</option>`).join('')}</select></div>
+        <select onchange="_si.rows[${i}].source=this.value;_siReview()"><option value="">No account</option>${accs.map(a => `<option value="${a.v}" ${a.v === r.source ? 'selected' : ''}>${_siE(a.l)}</option>`).join('')}</select></div>
     </div></div>`;
   openModal('Check before adding', `<div class="af si">
     <div class="si-sum"><div><small>Selected</small><b>${sel.length} of ${_si.rows.length}</b></div><div><small>Out</small><b class="exp">−${fmt(Math.round(out))}</b></div><div><small>In</small><b class="inc">+${fmt(Math.round(inn))}</b></div></div>
-    ${dups ? `<p class="si-note"><i data-lucide="copy"></i>${dups} look${dups === 1 ? 's' : ''} already added (same date and amount) — left unticked.</p>` : ''}
+    ${dups ? `<p class="si-note"><i data-lucide="copy"></i>${dups} ${dups === 1 ? 'is' : 'are'} in your list already, so ${dups === 1 ? 'it is' : 'they are'} left unticked.</p>` : ''}
     <p class="si-note"><i data-lucide="info"></i>Tap an amount to switch expense / income.</p>
     <div class="si-list">${_si.rows.map(row).join('')}</div>
     <div class="af-btns si-foot"><button onclick="openShotImport()"><i data-lucide="arrow-left"></i>Back</button><button class="p" onclick="shotImportSave()" ${sel.length ? '' : 'disabled'}><i data-lucide="check"></i>Add ${sel.length} entr${sel.length === 1 ? 'y' : 'ies'}</button></div>
@@ -135,7 +145,9 @@ function _siPick(i, cat) {   // the same name in the other rows follows
 }
 function _siEnd(i, v) { const r = _si.rows[i]; r.said = true; if (v === 'no') r.own = null; else r.own[r.type === 'income' ? 'from' : 'to'] = v; _siReview(); }
 function shotImportSave() {
-  const sel = _si.rows.filter(r => r.on); if (!sel.length) return;
+  if (dupeAskRows(_si.rows.filter(r => r.on).map(r => r.dup), () => { _si.rows.forEach(r => { if (r.dup && r.dup.same) r.on = false; }); shotImportSave(); })) return;
+  const sel = _si.rows.filter(r => r.on), known = _si.rows.filter(r => r.dup && r.dup.same && !r.on);
+  known.forEach(r => dupeKnown(r.dup));
   STATE.transactions = STATE.transactions || [];
   const now = new Date().toISOString();
   sel.forEach(r => {
@@ -147,12 +159,13 @@ function shotImportSave() {
     if (r.said && r.ask) ownLearn(r.name, 'no');
     const tx = { id: genId(), type: r.type, amount: Math.round(r.amount * 100) / 100, date: r.date, time: '', category: r.category,
       icon: typeof catIcon === 'function' ? catIcon(r.category) : '', description: r.name, subcategory: '', source: r.source || '', via: 'screenshot', createdAt: now };
+    if (r.dup) dupeSay(r.dup.h.b, tx, false);
     STATE.transactions.unshift(tx);
     if (tx.source && typeof _applyTxToAccount === 'function') { try { _applyTxToAccount(tx); } catch (_) {} }
     if (r.picked && !/^other/i.test(r.category)) setCategoryRule(r.name, r.category);
   });
   saveState(); closeModal();
-  toast(`${sel.length} entr${sel.length === 1 ? 'y' : 'ies'} added from screenshot ✓`, 'success');
+  toast(`${sel.length} entr${sel.length === 1 ? 'y' : 'ies'} added from screenshot${known.length ? ` · ${known.length} already in your list` : ''} ✓`, 'success');
   _si.rows = [];
   try { navigate(typeof currentPage !== 'undefined' && currentPage ? currentPage : 'transactions', true); } catch (_) {}
 }

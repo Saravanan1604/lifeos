@@ -1023,6 +1023,7 @@ window.addEventListener('popstate', (e) => {
   // 1) Close any open overlay first.
   const lock = document.getElementById('app-lock');
   if (lock && lock.style.display === 'flex') return;        // can't dismiss lock
+  if (document.getElementById('dp-sheet')) { dupeClose(true); return; }   // "Same payment?" is on top of everything
   const modal = document.getElementById('modal-overlay');
   if (modal && modal.style.display === 'flex') { closeModal(); return; }
   // EXCEPTION: calculator / voice pages sit ON TOP of the Add sheet — back should

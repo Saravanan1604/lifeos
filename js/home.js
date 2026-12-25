@@ -236,8 +236,8 @@ function homeDashboardHtml() {
   try {
     const F = _homeFacts();
     let chk = '';
-    try { if (typeof dataCheckItems === 'function') { const it = dataCheckItems().filter(i => i.sev !== 'low'), own = it.find(i => i.key.startsWith('own:'));
-      if (own) chk = `<button class="hx-card dc-home" onclick="openOwnFix()"><span><i data-lucide="arrow-left-right"></i></span><div><b>${own.t}</b><small>${own.s}</small></div><i data-lucide="chevron-right"></i></button>`;
+    try { if (typeof dataCheckItems === 'function') { const it = dataCheckItems().filter(i => i.sev !== 'low'), own = it.find(i => /^(own|dups):/.test(i.key));
+      if (own) chk = `<button class="hx-card dc-home" onclick="${own.fix[0][1]}"><span><i data-lucide="${own.ic}"></i></span><div><b>${own.t}</b><small>${own.s}</small></div><i data-lucide="chevron-right"></i></button>`;
       else if (it.length) chk = `<button class="hx-card dc-home" onclick="navigate('data-check')"><span><i data-lucide="search-check"></i></span><div><b>${it.length} thing${it.length === 1 ? '' : 's'} to check in your data</b><small>${it[0].t}${it.length > 1 ? ` + ${it.length - 1} more` : ''} · tap to review</small></div><i data-lucide="chevron-right"></i></button>`; } } catch (_) {}
     if (!chk) try { const gs = Money.mismatches(); if (gs.length) { const n = gs.reduce((a, g) => a + g.ids.length, 0);
       chk = `<button class="hx-card dc-home" onclick="openDataCheck()"><span><i data-lucide="shield-alert"></i></span><div><b>${n} ${n === 1 ? 'entry looks' : 'entries look'} wrong</b><small>${gs[0].category} saved as ${gs[0].have}${gs.length > 1 ? ` + ${gs.length - 1} more` : ''} · tap to review</small></div><i data-lucide="chevron-right"></i></button>`; } } catch (_) {}

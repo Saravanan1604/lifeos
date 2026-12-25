@@ -88,9 +88,10 @@ function dataCheckItems() {
     if (p90 && Money.isSpend(t) && a > Math.max(p90 * 8, 50000) && !/emi|rent|loan|insurance|investment|sip/i.test(t.category || '') && !recur.has(nm.toLowerCase()))
       add({ key: 'big:' + t.id, sev: 'low', ic: 'zap', t: `Very large: ${nm}`, s: `${fmt(a)} on ${fmtDate(d)} (${t.category || 'Other'}). If this is a typo it changes every total.`, fix: [['Open', `openTxDetail('${t.id}')`]] });
   });
+  const two = dupesInfo(); if (two.n) add({ key: 'dups:' + two.key, sev: two.sure ? 'high' : 'mid', ic: 'copy', t: `${two.n} ${two.n === 1 ? 'entry' : 'entries'} may be saved twice`, s: `${fmt(two.sum)} with the same amount and close dates, some with another name. You decide what stays.`, fix: [['Review', 'openDupes()']] });   // js/dupes.js
   const seen = {}; tx.forEach(t => { const k = _dcSame(t); (seen[k] = seen[k] || []).push(t); });
-  Object.values(seen).filter(g => g.length > 1 && Money.amt(g[0]) > 0).forEach(g => {
-    const t = g[0], many = g.length > 2; add({ key: 'dup:' + (g.length > 5 ? g.map(x => x.id).sort()[0] + ':' + g.length : g.map(x => x.id).sort().join(',')), sev: 'mid', ic: 'copy', t: `${g.length}× the same entry: ${t.description || t.category}`, s: `${fmt(Money.amt(t))} on ${fmtDate(Money.day(t))}, saved ${g.length} times.`, fix: [many ? [`Delete ${g.length - 1} copies`, `dcDropCopies('${t.id}')`] : ['Delete the copy', `deleteTx('${g[g.length - 1].id}');setTimeout(renderDataCheck,300)`], ['Open', `openTxDetail('${t.id}')`]] });
+  Object.values(seen).filter(g => g.length > 2 && Money.amt(g[0]) > 0).forEach(g => {
+    const t = g[0]; add({ key: 'dup:' + (g.length > 5 ? g.map(x => x.id).sort()[0] + ':' + g.length : g.map(x => x.id).sort().join(',')), sev: 'mid', ic: 'copy', t: `${g.length}× the same entry: ${t.description || t.category}`, s: `${fmt(Money.amt(t))} on ${fmtDate(Money.day(t))}, saved ${g.length} times.`, fix: [[`Delete ${g.length - 1} copies`, `dcDropCopies('${t.id}')`], ['Open', `openTxDetail('${t.id}')`]] });
   });
   // 7. income / expense type mix-ups (existing check)
   try { const gs = Money.mismatches(); if (gs.length) { const n = gs.reduce((s, g) => s + g.ids.length, 0);

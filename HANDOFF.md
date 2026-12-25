@@ -3,7 +3,7 @@
 **Read this first in every new session.** It explains what the app is, where it
 runs, how to change it safely, how to check a change, and what is still open.
 
-*Last updated: build **754** · 25 Dec 2026.*
+*Last updated: build **755** · 25 Dec 2026.*
 
 Other docs:
 - `LIFEOS_APP_AND_DEPLOYMENT.md` — deploy details and the **build-by-build history table** (one row per build).
@@ -59,6 +59,7 @@ Other docs:
 | `js/storage.js` | `APP_VERSION`, `APP_BUILD`, `STATE`, the `DB` (localStorage `lifeos_v1`), the sync engine (`_syncFetch`, `pullFromCloud`, `_pushToCloud`, `LIVE_SYNC_KEYS`, `SYNC_LOG`), the server wake-up ping |
 | `js/autocat.js` | **One place that picks a category from a name** (`autoCategory(text, type)`, `autoCatName`). To teach the app a new shop or word, add it to `_AC_LIST` and an example to `tools/category-test.js`. Only general brands and words, never personal names. |
 | `js/transfers.js` | **Your own money moving is never an expense** (bank → bank, cash, credit card bill). `ownMove(text, type, opt)` decides; `addTransfer / dropTransfer / addTransfers` save (in `STATE.bankTransfers`, outside `STATE.transactions`); the add screen's Transfer tab; `openOwnFix()` moves old entries. What the user says about a name is kept in `STATE.ownNames`. |
+| `js/dupes.js` | **The same payment saved twice** (also with another name or a date up to 5 days apart). `_dpLook(a, b)` decides: 2 = the same, 1 = ask, null = two payments. `dupeAsk(tx, isNew, isOld)` for one typed entry; `dupeMatch(rows)` + `_impDupes(p)` for the import rows; `dupesFound()` / `openDupes()` for the saved list (Home card, Check my data). Answers live in `STATE.dupeNames` (synced). A new way to save entries must ask here first. The question `#dp-sheet` sits above every pop-up; only `#app-lock` is higher |
 | `js/money.js` | **One place for money maths:** `Money.amt / isIncome / isSpend / isFixed / split / totals / monthTotals / byCategory / mismatches`. Use it, don't re-sum by hand. |
 | `js/core.js` | `navigate(page)` → `_renderPage` switch (the route list), drawer, page swipe (Home ↔ Analytics ↔ Assets) |
 | `js/init.js` | Bootstrap, theme |

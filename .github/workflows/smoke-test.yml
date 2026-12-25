@@ -34,3 +34,5 @@ jobs:
         run: node tools/category-test.js
       - name: Check that own transfers and card bills are never counted as spending
         run: node tools/transfer-test.js
+      - name: Check that the same payment is not counted twice, and that the app asks
+        run: node tools/dupe-test.js

@@ -102,6 +102,15 @@ const CASES = {
     is(p, 'deleted on one phone: gone on both, the money is back', [await A.run(see), await B.run(see)], [[0, 0, 1000, 500], [0, 0, 1000, 500]]);
     await quiet('card bill', p);
   },
+  'the same payment typed on one phone, imported on the other': async p => {
+    const { A, B } = p, put = t => { STATE.transactions.unshift({ id: genId(), type: 'expense', category: 'Food', createdAt: new Date().toISOString(), ...t }); saveState(); }, see = () => [STATE.transactions.length, dupesFound().length, STATE.bankAccounts[0].balance];
+    await A.run(put, { description: 'Tea', amount: 20, date: '2026-12-22', time: '10:00' }); await A.run(put, { description: 'Rent', amount: 8000, date: '2026-12-20', time: '10:00' });
+    await B.run(put, { description: 'KUMAR S', amount: 20, date: '2026-12-22', via: 'pdf', category: 'Other' }); await B.run(put, { description: 'VELAVAN R', amount: 8000, date: '2026-12-20', via: 'pdf', category: 'Other' }); await A.sync(); await B.sync(); await A.sync();
+    is(p, 'both phones ask about the two', [await A.run(see), await B.run(see)], [[4, 2, 1000], [4, 2, 1000]]);
+    await A.run(() => { const h = dupesFound().find(h => h.a.amount === 20 || h.b.amount === 20); dupeSay(h.a, h.b, false); saveState(); openDupes(); _dpAll(true); _dpDone(); }); await A.sync(); await B.sync();
+    is(p, 'answered on one phone: the other does not ask again', [await A.run(see), await B.run(see), await B.run(() => Object.values(STATE.dupeNames).sort())], [[3, 0, 1000], [3, 0, 1000], ['no', 'no', 'same']]);
+    await quiet('duplicates', p);
+  },
   'pausing a bill or deleting it on one phone': async p => {
     const { A, B, srv } = p;
     await A.run(() => { const t = STATE.transactions.find(t => t.description === 'Rent'); if (t) deleteTx(t.id); STATE.recurring[0].enabled = false; saveState(); }); await A.sync(); await B.sync(); await A.sync();
@@ -139,6 +148,7 @@ const BILL = { ...acct, recurring: [{ id: 'r1', type: 'expense', amount: 100, ca
 const START = { 'the old repeating list, and a server that is asleep': { recurringTx: [{ id: 'm1', type: 'expense', amount: 30, category: 'Food', description: 'Milk', frequency: 'monthly', nextDate: DAY, _u: 1 }] },
   'achievements are given once': { unlockedAchievements: ['first_tx'], transactions: [{ id: 't1', type: 'expense', amount: 1, date: '2026-12-01', category: 'Food' }] },
   'assistant chat': { chatHistory: [{ role: 'user', content: 'old', time: '9:00', v2: true }] }, 'category rules and tag budgets': { categoryRules: { 'a|b swiggy': 'Food' } },
+  'the same payment typed on one phone, imported on the other': acct,
   'the same bill is not added by both phones': BILL, 'the credit card bill is a transfer, and only one': { ...BILL, creditCards: [{ id: 'c1', bankName: 'ICICI', lastFour: '1009', outstanding: 500, limit: 1000 }], recurring: [{ ...BILL.recurring[0], description: 'ICICI credit card bill' }] }, 'pausing a bill or deleting it on one phone': BILL, 'signing in on a new phone': { ...BILL, habits: [{ id: 'w', name: 'Water', target: 8 }] }, 'both phones spend from one account while offline': acct };
 
 (async () => {
